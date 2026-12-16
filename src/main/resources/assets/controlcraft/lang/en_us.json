@@ -1,0 +1,20 @@
+{
+  "key.category.controlcraft.main": "ControlCraft",
+  "key.controlcraft.quick_switch_kit": "Quick Switch Kit",
+  "key.controlcraft.quick_kit_overlay": "Open Quick Kit Overlay",
+  "key.controlcraft.quick_wheel": "Open Quick Kit Wheel",
+  "key.controlcraft.next_kit": "Next Kit",
+  "key.controlcraft.previous_kit": "Previous Kit",
+  "key.controlcraft.open_settings": "Open ControlCraft Dashboard",
+  "key.controlcraft.cancel_sequence": "Cancel Active Key Sequences",
+  "screen.controlcraft.dashboard": "ControlCraft Suite",
+  "screen.controlcraft.kit_editor": "Visual Kit Editor",
+  "screen.controlcraft.quick_overlay": "Quick Kit Selection",
+  "controlcraft.pause.mod_settings_button": "ControlCraft...",
+  "controlcraft.message.saved": "Changes saved successfully.",
+  "controlcraft.message.kit_not_found": "Kit not found.",
+  "controlcraft.message.unable_to_save_kit": "Unable to save Kit.",
+  "controlcraft.message.invalid_delay": "Invalid delay value.",
+  "controlcraft.message.multi_action_key": "Multiple actions are assigned to this key.",
+  "controlcraft.message.select_execution_order": "Which action would you like to execute first?"
+}

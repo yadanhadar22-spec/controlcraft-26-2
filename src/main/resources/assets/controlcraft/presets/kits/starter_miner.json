@@ -1,0 +1,54 @@
+{
+  "id": "starter_miner",
+  "name": "Deep Cave Miner",
+  "description": "Mining expedition kit with torches, water bucket, and food",
+  "category": "Mining",
+  "iconItemId": "minecraft:iron_pickaxe",
+  "favorite": false,
+  "tags": [
+    "mining",
+    "survival"
+  ],
+  "hotbar": [
+    {
+      "slot": 0,
+      "itemId": "minecraft:iron_pickaxe",
+      "count": 1,
+      "enchantments": {
+        "minecraft:efficiency": 3
+      }
+    },
+    {
+      "slot": 1,
+      "itemId": "minecraft:iron_shovel",
+      "count": 1
+    },
+    {
+      "slot": 2,
+      "itemId": "minecraft:torch",
+      "count": 64
+    },
+    {
+      "slot": 3,
+      "itemId": "minecraft:water_bucket",
+      "count": 1
+    },
+    {
+      "slot": 4,
+      "itemId": "minecraft:cobblestone",
+      "count": 64
+    },
+    {
+      "slot": 8,
+      "itemId": "minecraft:bread",
+      "count": 32
+    }
+  ],
+  "armor": [
+    {
+      "slot": 3,
+      "itemId": "minecraft:iron_helmet",
+      "count": 1
+    }
+  ]
+}

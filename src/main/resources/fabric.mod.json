@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "controlcraft",
+  "version": "${version}",
+  "name": "ControlCraft",
+  "description": "Premium customization suite for Minecraft 26.2: visual Pause Menu editor, unlimited custom Kits with inventory editor and quick overlay, and visual Keybind Conflict Sequence manager.",
+  "authors": [
+    "ControlCraft Contributors"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.controlcraft.ControlCraftClient"
+    ]
+  },
+  "mixins": [
+    "controlcraft.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

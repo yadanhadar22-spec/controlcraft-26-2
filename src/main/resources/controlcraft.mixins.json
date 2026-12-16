@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.controlcraft.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "KeyMappingAccessor",
+    "PauseScreenMixin",
+    "KeyboardHandlerMixin",
+    "MouseHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

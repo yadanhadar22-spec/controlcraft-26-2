@@ -1,0 +1,55 @@
+{
+  "id": "starter_redstone",
+  "name": "Redstone Engineer",
+  "description": "Redstone dust, repeaters, comparators, pistons, and observers",
+  "category": "Redstone",
+  "iconItemId": "minecraft:redstone",
+  "favorite": true,
+  "tags": [
+    "redstone",
+    "technical"
+  ],
+  "hotbar": [
+    {
+      "slot": 0,
+      "itemId": "minecraft:redstone",
+      "count": 64
+    },
+    {
+      "slot": 1,
+      "itemId": "minecraft:repeater",
+      "count": 32
+    },
+    {
+      "slot": 2,
+      "itemId": "minecraft:comparator",
+      "count": 16
+    },
+    {
+      "slot": 3,
+      "itemId": "minecraft:sticky_piston",
+      "count": 16
+    },
+    {
+      "slot": 4,
+      "itemId": "minecraft:observer",
+      "count": 16
+    },
+    {
+      "slot": 5,
+      "itemId": "minecraft:lever",
+      "count": 16
+    },
+    {
+      "slot": 6,
+      "itemId": "minecraft:redstone_torch",
+      "count": 32
+    },
+    {
+      "slot": 7,
+      "itemId": "minecraft:white_wool",
+      "count": 64
+    }
+  ],
+  "armor": []
+}
