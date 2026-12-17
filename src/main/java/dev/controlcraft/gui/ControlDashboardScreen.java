@@ -775,7 +775,7 @@ public class ControlDashboardScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Restore Default Icons"), btn -> {
             ControlCraftClient.getConfigManager().getConfig().profileStudio.iconPack = "default";
             ControlCraftClient.getConfigManager().save();
-            ControlCraftClient.getNotificationManager().showInfo("ICONS RESTORED", "Restored ControlCraft Classic icons.");
+            ControlCraftClient.getNotificationManager().showInfo("Restored ControlCraft Classic icons.");
             this.init();
         }).bounds(contentX + colW + 10, y + 108, colW, 20).build());
     }
