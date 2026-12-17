@@ -66,7 +66,9 @@ public final class ControlCraftSelfTest {
 
         // 3. Kit copyWithNewId isolation & notes preservation
         try {
-            Kit k = new Kit("test-id-1", "Test Kit");
+            Kit k = new Kit();
+            k.id = "test-id-1";
+            k.name = "Test Kit";
             k.notes = "Arena loadout";
             k.hotbar.add(new KitItemEntry(0, "minecraft:diamond_sword", 1));
             Kit cloned = k.copyWithNewId("Test Kit Copy", 1);
