@@ -255,7 +255,7 @@ public class AiAssistantScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(Component.literal("Clear Saved API Key"), btn -> {
             ControlCraftClient.getConfigManager().saveAiApiKey("");
-            ControlCraftClient.getNotificationManager().showInfo("KEY CLEARED", "Removed API key from ai_secrets.json.");
+            ControlCraftClient.getNotificationManager().showInfo("Removed API key from ai_secrets.json.");
             this.init();
         }).bounds(x + 183, fy + 68, 155, 20).build());
     }
@@ -292,7 +292,7 @@ public class AiAssistantScreen extends Screen {
             }
             cachedWrapWidth = -1;
             scrollOffsetLines = Integer.MAX_VALUE; // auto-scroll to bottom
-            if (Minecraft.getInstance().screen == this) {
+           if (Minecraft.getInstance().gui.screen() == this) {
                 this.init();
             }
         }));
