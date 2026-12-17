@@ -27,7 +27,14 @@ import java.util.Optional;
 
 public class HudOverlayManager {
     private static final Identifier HUD_ID = Identifier.fromNamespaceAndPath(ControlCraftClient.MOD_ID, "hud_widgets");
-    private static final ItemStack DEFAULT_CHEST_ICON = new ItemStack(Items.CHEST);
+    private static ItemStack defaultChestIcon;
+
+private static ItemStack getDefaultChestIcon() {
+    if (defaultChestIcon == null) {
+        defaultChestIcon = new ItemStack(Items.CHEST);
+    }
+    return defaultChestIcon;
+}
     private static final Map<String, ItemStack> ICON_STACK_CACHE = new HashMap<>();
 
     private final ConfigManager configManager;
@@ -47,7 +54,7 @@ public class HudOverlayManager {
     }
 
     private static ItemStack resolveCachedIcon(String itemId) {
-        if (itemId == null || itemId.isBlank()) return DEFAULT_CHEST_ICON;
+        if (itemId == null || itemId.isBlank()) return getDefaultChestIcon();
         if (ICON_STACK_CACHE.size() > 128) ICON_STACK_CACHE.clear();
         return ICON_STACK_CACHE.computeIfAbsent(itemId, key -> {
             Identifier id = Identifier.tryParse(key);
@@ -55,7 +62,7 @@ public class HudOverlayManager {
                 Item item = BuiltInRegistries.ITEM.getValue(id);
                 if (item != Items.AIR) return new ItemStack(item);
             }
-            return DEFAULT_CHEST_ICON;
+            return getDefaultChestIcon();
         });
     }
 
@@ -128,7 +135,7 @@ public class HudOverlayManager {
         UiRenderer.drawBeveledPanel(g, rect.x, rect.y, rect.width, rect.height, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.85f), catColor);
         g.fill(rect.x + 1, rect.y + 1, rect.x + 4, rect.y + rect.height - 1, catColor);
 
-        ItemStack icon = kit != null ? resolveCachedIcon(kit.iconItemId) : DEFAULT_CHEST_ICON;
+        ItemStack icon = kit != null ? resolveCachedIcon(kit.iconItemId) : getDefaultChestIcon();
         g.item(icon, rect.x + 8, rect.y + (rect.height - 16) / 2);
 
         String title = kit != null ? kit.name : "No Active Kit";
