@@ -28,7 +28,7 @@ public class ConfigManager {
     private final Path profilesDir;
     private final Path backupDir;
     private final Path backgroundsDir;
-    private final Path aiSecretsFile;
+    private final Path keybindProfilesDir;
     private final ActivityLog activityLog = new ActivityLog();
     private ModConfig config = new ModConfig();
     private long lastSavedAtMs = 0L;
@@ -43,7 +43,7 @@ public class ConfigManager {
         this.profilesDir = configDir.resolve("profiles");
         this.backupDir = configDir.resolve("backups");
         this.backgroundsDir = configDir.resolve("backgrounds");
-        this.aiSecretsFile = configDir.resolve("ai_secrets.json");
+        this.keybindProfilesDir = configDir.resolve("keybind_profiles");
     }
 
     public Path getConfigDir() { return configDir; }
@@ -52,6 +52,7 @@ public class ConfigManager {
     public Path getProfilesDir() { return profilesDir; }
     public Path getBackupDir() { return backupDir; }
     public Path getBackgroundsDir() { return backgroundsDir; }
+    public Path getKeybindProfilesDir() { return keybindProfilesDir; }
     public ActivityLog getActivityLog() { return activityLog; }
     public ModConfig getConfig() { return config; }
     public long getLastSavedAtMs() { return lastSavedAtMs; }
@@ -70,6 +71,7 @@ public class ConfigManager {
             Files.createDirectories(profilesDir);
             Files.createDirectories(backupDir);
             Files.createDirectories(backgroundsDir);
+            Files.createDirectories(keybindProfilesDir);
         } catch (IOException e) {
             lastError = "Unable to initialize config directories.";
             ControlCraftClient.LOGGER.error("Failed to create config directories", e);
@@ -189,12 +191,11 @@ public class ConfigManager {
         if (cfg.profileStudio.hiddenSections == null) cfg.profileStudio.hiddenSections = new ArrayList<>();
         if (cfg.profileStudio.versionHistory == null) cfg.profileStudio.versionHistory = new ArrayList<>();
         if (cfg.profileStudio.iconPack == null) cfg.profileStudio.iconPack = "default";
-        if (cfg.ai == null) cfg.ai = new ModConfig.AiConfig();
-        if (cfg.ai.providerMode == null) cfg.ai.providerMode = "LOCAL_OFFLINE";
-        if (cfg.ai.endpointUrl == null) cfg.ai.endpointUrl = "https://api.openai.com/v1/chat/completions";
-        if (cfg.ai.modelName == null) cfg.ai.modelName = "gpt-4o-mini";
-        if (cfg.ai.timeoutSeconds < 5 || cfg.ai.timeoutSeconds > 60) cfg.ai.timeoutSeconds = 20;
-        cfg.schemaVersion = 4;
+        if (cfg.activeKeybindProfile == null || cfg.activeKeybindProfile.isBlank()) cfg.activeKeybindProfile = "Default";
+        if (cfg.multiKeyBindings == null) cfg.multiKeyBindings = new java.util.LinkedHashMap<>();
+        if (cfg.enhancementStates == null) cfg.enhancementStates = new java.util.LinkedHashMap<>();
+        if (cfg.enhancementThresholds == null) cfg.enhancementThresholds = new java.util.LinkedHashMap<>();
+        cfg.schemaVersion = 5;
 
     }
 
@@ -456,27 +457,6 @@ public class ConfigManager {
             return loaded;
         } catch (Exception e) {
             return null;
-        }
-    }
-
-    public String loadAiApiKey() {
-        try {
-            if (!Files.exists(aiSecretsFile)) return "";
-            var map = GSON.fromJson(Files.readString(aiSecretsFile, StandardCharsets.UTF_8), java.util.Map.class);
-            if (map != null && map.get("apiKey") != null) return String.valueOf(map.get("apiKey")).trim();
-        } catch (Exception ignored) {}
-        return "";
-    }
-
-    public synchronized boolean saveAiApiKey(String apiKey) {
-        try {
-            Files.createDirectories(configDir);
-            java.util.Map<String, String> map = new java.util.LinkedHashMap<>();
-            map.put("apiKey", apiKey == null ? "" : apiKey.trim());
-            Files.writeString(aiSecretsFile, GSON.toJson(map), StandardCharsets.UTF_8);
-            return true;
-        } catch (IOException e) {
-            return false;
         }
     }
 

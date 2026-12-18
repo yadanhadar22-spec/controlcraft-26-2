@@ -2,6 +2,7 @@ package dev.controlcraft.gui;
 
 import dev.controlcraft.ControlCraftClient;
 import dev.controlcraft.enchantment.EnchantmentManager;
+import dev.controlcraft.enhancements.EnhancementRegistry;
 import dev.controlcraft.kit.Kit;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
@@ -14,13 +15,13 @@ import java.util.Locale;
 
 public class SettingsSearchIndex {
     public enum Section {
-        OVERVIEW("Command Center", Items.COMPASS, "dashboard", "Active config, Active Kit, Favorite Actions, Activity & Notifications"),
+        OVERVIEW("Dashboard", Items.COMPASS, "dashboard", "Active config, Active Kit, Favorite Actions, Activity & Quick Controls"),
         KIT_MANAGER("Kit Manager", Items.CHEST, "kits", "Kits, Favorites, Clone, Comparison, Randomizer, Notes & Switching"),
         ENCHANTMENTS("Enchant & Item", Items.ENCHANTED_BOOK, "enchant", "Enchantment Editor, Profiles, Favorites & 10 QoL Settings"),
-        KEYBINDS("Keybinds & Auto", Items.REPEATER, "keybinds", "Visual Keybind Map, Sequences, Presets, Profiles & 15 QoL Settings"),
-        HUD("HUD & Interface", Items.BELL, "hud", "Custom HUD Editor, Presets, Kit Wheel, Contextual HUD & Toasts"),
+        KEYBINDS("Keybinds & Auto", Items.REPEATER, "keybinds", "Keybind Profiles, Multi-Key, Conflict Cleanup & Arbitrary Delays"),
+        ENHANCEMENTS("Enhancements", Items.NETHER_STAR, "enhancements", "20 Fair-Play Categories (Collapsed & OFF by Default) + Audit"),
+        HUD("HUD & Interface", Items.BELL, "hud", "Global Hide/Restore, Custom HUD Editor, Presets, Kit Wheel & Toasts"),
         SMART("Smart Features", Items.REDSTONE_TORCH, "smart", "Suggestions, Reminders, Auto-Switching, Conflict Resolver & Setups"),
-        AI_ASSISTANT("AI Assistant", Items.NETHER_STAR, "ai", "ControlCraft AI: Guides, Kit & Profile Drafting, Diagnostics & Provider Config"),
         PROFILES("Profiles & Config", Items.WRITABLE_BOOK, "profiles", "Profile Studio (2M+ Combos), Backups, Pause Menu & Import/Export"),
         APPEARANCE("Themes & Visuals", Items.PAINTING, "appearance", "Icon Packs, Custom Backgrounds, Animated Themes, Layout & Sharing"),
         TOOLS("Info & Tools", Items.SPYGLASS, "tools", "Search Everywhere, Change Log, Dependencies & Self-Test Suite");
@@ -41,18 +42,22 @@ public class SettingsSearchIndex {
     public record SearchEntry(String label, String description, Section section, String categoryTag) {}
 
     private static final List<SearchEntry> ENTRIES = List.of(
-            new SearchEntry("Command Center & Quick Actions", "Overview of active profile, kit, conflicts, and favorite actions", Section.OVERVIEW, "Dashboard"),
+            new SearchEntry("Dashboard & Quick Actions", "Overview of active profile, keybind profile, kit, conflicts & quick toggles", Section.OVERVIEW, "Dashboard"),
             new SearchEntry("Create / Edit / Clone / Compare Kits", "Manage Kits, Favorites filter, Randomizer, Notes & Category Colors", Section.KIT_MANAGER, "Kits"),
             new SearchEntry("Kit Switching Mode & Quick Overlay", "Last Used, Cycle, Next, Previous, Specific Kit & Hotkeys", Section.KIT_MANAGER, "Kits"),
             new SearchEntry("Enchantment & Item Editor", "Live registry search (e.g. Lunge), max levels, compatibility & item names", Section.ENCHANTMENTS, "Enchantments"),
             new SearchEntry("Enchantment Profiles & Favorites", "Reusable enchantment presets and 10 Enchantment QoL settings", Section.ENCHANTMENTS, "Enchantments"),
-            new SearchEntry("Automatic Key Sequence & Timeline", "Dual-mode Manual/Automatic execution, speed presets, loops & conditions", Section.KEYBINDS, "Automation"),
-            new SearchEntry("Visual Keybind Map & Conflict Resolver", "Inspect shared keys, Per-Key Profiles, 15 QoL settings & Import/Export", Section.KEYBINDS, "Keybinds"),
+            new SearchEntry("Keybind Profiles (Copy Default)", "Independent unlimited Keybind Profiles, duplicate, export, import & restore", Section.KEYBINDS, "Keybinds"),
+            new SearchEntry("Multiple Keys for One Action", "Assign extra keyboard/mouse inputs to any action (1:1 manual forwarding)", Section.KEYBINDS, "Keybinds"),
+            new SearchEntry("Conflict Detection & Cleanup Preview", "Preview moving duplicate keybinds to Unassigned with confirmation & undo", Section.KEYBINDS, "Keybinds"),
+            new SearchEntry("Key Sequence Arbitrary Delays", "Custom numeric millisecond delays (e.g. 125ms, 375ms, 725ms, 1000ms)", Section.KEYBINDS, "Automation"),
+            new SearchEntry("Enhancements (20 Fair-Play Categories)", "Modular accordion enhancements, all collapsed & OFF by default", Section.ENHANCEMENTS, "Enhancements"),
+            new SearchEntry("Fair-Play & Anti-Cheat Exclusion Audit", "View excluded cheat/automation features and safe alternatives", Section.ENHANCEMENTS, "Fair-Play"),
+            new SearchEntry("Global Hide / Restore All Widgets", "One hotkey (Home) or button to hide/restore every ControlCraft widget", Section.HUD, "HUD"),
             new SearchEntry("Custom HUD Editor & Presets", "Drag/resize Active Kit HUD, Sequence Progress HUD & Quick Kit Wheel", Section.HUD, "HUD"),
             new SearchEntry("Notifications & Toast Appearance", "Position, duration, size, opacity, animations & custom sounds", Section.HUD, "Notifications"),
             new SearchEntry("Smart Suggestions & Kit Reminders", "Non-intrusive context suggestions, reminders & Auto Profile Switching", Section.SMART, "Smart"),
             new SearchEntry("One-Click Configuration & Automation", "PvP Ready, Builder Setup, Miner Setup, Clean Vanilla & Rule Manager", Section.SMART, "Smart"),
-            new SearchEntry("ControlCraft AI Assistant", "Interactive AI helper, Kit/Profile drafter, troubleshooting & provider settings", Section.AI_ASSISTANT, "AI"),
             new SearchEntry("Profile Customization Studio (2M+ Combos)", "16-area studio with live preview, undo/redo, compare & version history", Section.PROFILES, "Profiles"),
             new SearchEntry("Pause Menu Logo & Vanilla Preservation", "Top-right logo button and optional ESC menu layout controls", Section.PROFILES, "Pause Menu"),
             new SearchEntry("Global Profiles & Config Backups", "Switch Default/PvP/Survival profiles, backup & JSON import/export", Section.PROFILES, "Profiles"),
@@ -75,6 +80,13 @@ public class SettingsSearchIndex {
                     || entry.categoryTag().toLowerCase(Locale.ROOT).contains(q)) {
                 matches.add(entry);
             }
+        }
+
+        // Dynamic Search: Enhancements
+        int addedEnh = 0;
+        for (var e : EnhancementRegistry.search(q)) {
+            matches.add(new SearchEntry("Enhancement: " + e.name(), e.description(), Section.ENHANCEMENTS, "Enhancement"));
+            if (++addedEnh >= 8) break;
         }
 
         if (ControlCraftClient.getKitManager() != null) {

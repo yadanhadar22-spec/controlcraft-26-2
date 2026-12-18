@@ -7,6 +7,8 @@ import dev.controlcraft.gui.SettingsSearchIndex;
 import dev.controlcraft.hud.HudOverlayManager;
 import dev.controlcraft.keybind.KeySequenceManager;
 import dev.controlcraft.keybind.KeybindManager;
+import dev.controlcraft.keybind.KeybindProfileManager;
+import dev.controlcraft.keybind.MultiKeyBindingManager;
 import dev.controlcraft.kit.KitManager;
 import dev.controlcraft.kit.KitSwitchingManager;
 import dev.controlcraft.notification.ControlCraftSounds;
@@ -34,6 +36,8 @@ public class ControlCraftClient implements ClientModInitializer {
     private static KitManager kitManager;
     private static KitSwitchingManager kitSwitchingManager;
     private static KeybindManager keybindManager;
+    private static KeybindProfileManager keybindProfileManager;
+    private static MultiKeyBindingManager multiKeyBindingManager;
     private static KeySequenceManager keySequenceManager;
     private static NotificationManager notificationManager;
     private static EnchantmentManager enchantmentManager;
@@ -56,6 +60,8 @@ public class ControlCraftClient implements ClientModInitializer {
         enchantmentManager = new EnchantmentManager(configManager);
         kitSwitchingManager = new KitSwitchingManager(configManager, kitManager, notificationManager);
         keybindManager = new KeybindManager();
+        keybindProfileManager = new KeybindProfileManager(configManager.getKeybindProfilesDir());
+        multiKeyBindingManager = new MultiKeyBindingManager();
         keySequenceManager = new KeySequenceManager(configManager, keybindManager, notificationManager);
         hudOverlayManager = new HudOverlayManager(configManager, kitManager);
         smartFeaturesManager = new SmartFeaturesManager(configManager, kitManager, kitSwitchingManager, notificationManager);
@@ -91,6 +97,14 @@ public class ControlCraftClient implements ClientModInitializer {
         keySequenceManager.tick(client);
         kitSwitchingManager.handleKeybinds(client);
         smartFeaturesManager.tick(client);
+        while (KeybindManager.HIDE_ALL_WIDGETS_KEY != null && KeybindManager.HIDE_ALL_WIDGETS_KEY.consumeClick()) {
+            var hud = configManager.getConfig().hud;
+            hud.globalWidgetsHidden = !hud.globalWidgetsHidden;
+            configManager.save();
+            notificationManager.showInfo(hud.globalWidgetsHidden
+                    ? "All ControlCraft widgets hidden."
+                    : "ControlCraft widgets restored.");
+        }
     }
 
     public static ConfigManager getConfigManager() { return configManager; }
@@ -98,6 +112,8 @@ public class ControlCraftClient implements ClientModInitializer {
     public static KitManager getKitManager() { return kitManager; }
     public static KitSwitchingManager getKitSwitchingManager() { return kitSwitchingManager; }
     public static KeybindManager getKeybindManager() { return keybindManager; }
+    public static KeybindProfileManager getKeybindProfileManager() { return keybindProfileManager; }
+    public static MultiKeyBindingManager getMultiKeyBindingManager() { return multiKeyBindingManager; }
     public static KeySequenceManager getKeySequenceManager() { return keySequenceManager; }
     public static NotificationManager getNotificationManager() { return notificationManager; }
     public static EnchantmentManager getEnchantmentManager() { return enchantmentManager; }

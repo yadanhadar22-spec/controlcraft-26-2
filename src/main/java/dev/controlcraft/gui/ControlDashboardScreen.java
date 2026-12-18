@@ -6,6 +6,7 @@ import dev.controlcraft.config.ConfigManager;
 import dev.controlcraft.config.ModConfig;
 import dev.controlcraft.gui.SettingsSearchIndex.SearchEntry;
 import dev.controlcraft.gui.SettingsSearchIndex.Section;
+import dev.controlcraft.enhancements.EnhancementRegistry;
 import dev.controlcraft.gui.theme.ControlTheme;
 import dev.controlcraft.gui.theme.IconPackManager;
 import dev.controlcraft.gui.theme.ResourceAssets;
@@ -175,7 +176,7 @@ public class ControlDashboardScreen extends Screen {
             case KEYBINDS -> initKeybindWidgets();
             case HUD -> initHudWidgets();
             case SMART -> initSmartWidgets();
-            case AI_ASSISTANT -> initAiAssistantWidgets();
+            case ENHANCEMENTS -> initEnhancementsWidgets();
             case PROFILES -> initProfileWidgets();
             case APPEARANCE -> initAppearanceWidgets();
             case TOOLS -> initToolsWidgets();
@@ -202,8 +203,8 @@ public class ControlDashboardScreen extends Screen {
                 Minecraft.getInstance().gui.setScreen(new HudEditorScreen(this))
         ).bounds(contentX + (bw + 6) * 3, y, bw, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("AI Assistant"), btn ->
-                Minecraft.getInstance().gui.setScreen(new AiAssistantScreen(this))
+        this.addRenderableWidget(Button.builder(Component.literal("Enhancements"), btn ->
+                Minecraft.getInstance().gui.setScreen(new EnhancementsScreen(this))
         ).bounds(contentX + (bw + 6) * 4, y, bw, 20).build());
 
         int y2 = y + 26;
@@ -224,9 +225,13 @@ public class ControlDashboardScreen extends Screen {
                 Minecraft.getInstance().gui.setScreen(new KeyBindsScreen(this, Minecraft.getInstance().options))
         ).bounds(contentX + (bw + 6) * 3, y2, bw, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Preview Toast"), btn ->
-                ControlCraftClient.getNotificationManager().showSuccess("CONTROLCRAFT", "Notifications active!")
-        ).bounds(contentX + (bw + 6) * 4, y2, bw, 20).build());
+        boolean hidden = ControlCraftClient.getConfigManager().getConfig().hud.globalWidgetsHidden;
+        this.addRenderableWidget(Button.builder(Component.literal(hidden ? "Show Widgets" : "Hide Widgets"), btn -> {
+            var h = ControlCraftClient.getConfigManager().getConfig().hud;
+            h.globalWidgetsHidden = !h.globalWidgetsHidden;
+            ControlCraftClient.getConfigManager().save();
+            this.init();
+        }).bounds(contentX + (bw + 6) * 4, y2, bw, 20).build());
     }
 
     private void initKitManagerWidgets() {
@@ -501,6 +506,10 @@ public class ControlDashboardScreen extends Screen {
             this.addRenderableWidget(Button.builder(Component.literal("Cancel All Active Sequences"), btn ->
                     ControlCraftClient.getKeySequenceManager().cancelAllActiveSequences(true)
             ).bounds(contentX + 206, py + 28, 200, 20).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("Keybind Profiles & Multi-Keys"), btn ->
+                    Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))
+            ).bounds(contentX, py + 56, 220, 20).build());
         } else {
             ModConfig.KeySequenceGlobalConfig gcfg = ControlCraftClient.getConfigManager().getConfig().sequenceSettings;
             int qy = y + 24;
@@ -546,6 +555,8 @@ public class ControlDashboardScreen extends Screen {
 
         addBoolToggle(contentX, y + 26, colW, "HUD Widgets Enabled", hud.enabled, v -> hud.enabled = v);
         addBoolToggle(contentX + colW + 10, y + 26, colW, "Contextual HUD Only", hud.contextualHudOnly, v -> hud.contextualHudOnly = v);
+        addBoolToggle(contentX, y + 104, colW, "Global Hide All Widgets", hud.globalWidgetsHidden, v -> hud.globalWidgetsHidden = v);
+        addBoolToggle(contentX + colW + 10, y + 104, colW, "Show 'CC Hidden' Badge", hud.showHiddenIndicator, v -> hud.showHiddenIndicator = v);
 
         this.addRenderableWidget(Button.builder(Component.literal("HUD Preset: " + hud.activePreset), btn -> {
             String[] p = {"TACTICAL", "MINIMAL", "STREAMER"};
@@ -780,18 +791,15 @@ public class ControlDashboardScreen extends Screen {
         }).bounds(contentX + colW + 10, y + 108, colW, 20).build());
     }
 
-    private void initAiAssistantWidgets() {
+    private void initEnhancementsWidgets() {
         int y = contentY + 30;
-        this.addRenderableWidget(Button.builder(Component.literal("Launch ControlCraft AI Assistant"), btn ->
-                Minecraft.getInstance().gui.setScreen(new AiAssistantScreen(this))
-        ).bounds(contentX, y, 220, 22).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Open Enhancements (20 Categories)"), btn ->
+                Minecraft.getInstance().gui.setScreen(new EnhancementsScreen(this))
+        ).bounds(contentX, y, 230, 22).build());
 
-        ModConfig.AiConfig aiCfg = ControlCraftClient.getConfigManager().getConfig().ai;
-        this.addRenderableWidget(Button.builder(Component.literal("AI Mode: " + ("REMOTE_OPENAI_COMPAT".equals(aiCfg.providerMode) ? "Remote API" : "Local Offline")), btn -> {
-            aiCfg.providerMode = "REMOTE_OPENAI_COMPAT".equals(aiCfg.providerMode) ? "LOCAL_OFFLINE" : "REMOTE_OPENAI_COMPAT";
-            ControlCraftClient.getConfigManager().save();
-            this.init();
-        }).bounds(contentX + 228, y, 180, 22).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Keybind Profiles & Multi-Keys"), btn ->
+                Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))
+        ).bounds(contentX + 238, y, 210, 22).build());
     }
 
     private void initToolsWidgets() {
@@ -932,8 +940,8 @@ public class ControlDashboardScreen extends Screen {
         for (Section sec : Section.values()) {
             boolean isSel = (sec == activeSection);
             boolean isHov = UiRenderer.isInside(mouseX, mouseY, 2, sy, sidebarW - 6, btnH);
-            boolean isAct = (sec == Section.AI_ASSISTANT && cfg.ai.enabled)
-                    || (sec == Section.HUD && cfg.hud.enabled)
+            boolean isAct = (sec == Section.ENHANCEMENTS && EnhancementRegistry.countEnabled() > 0)
+                    || (sec == Section.HUD && cfg.hud.enabled && !cfg.hud.globalWidgetsHidden)
                     || (sec == Section.SMART && cfg.smart.smartSuggestionsEnabled);
             if (isSel) {
                 g.fill(2, sy, 5, sy + btnH, accent);
@@ -1157,17 +1165,20 @@ public class ControlDashboardScreen extends Screen {
                     }
                 }
             }
-            case AI_ASSISTANT -> {
+            case ENHANCEMENTS -> {
                 int boxY = contentY + 62;
                 UiRenderer.drawBeveledPanel(g, contentX, boxY, contentW, contentH - 66, ControlTheme.bgPanel(), accent);
+                int totalEnh = EnhancementRegistry.getAll().size();
+                int enabledEnh = EnhancementRegistry.countEnabled();
+                int excludedGroups = EnhancementRegistry.EXCLUDED_FEATURES.size();
                 String[] lines = {
-                        "ControlCraft AI Assistant — Integrated Mod Helper",
-                        "• Understands every ControlCraft category, Kit, Enchantment, Keybind, Sequence, HUD & Profile setting.",
-                        "• Can draft new Kits and Profiles from natural language and refine them step by step.",
-                        "• Never invents fake items/enchantments and always asks for confirmation before saving changes.",
-                        "• Supports Local Offline Assistant (no internet/key required) and opt-in OpenAI-Compatible endpoints.",
-                        "• Active Mode: " + ("REMOTE_OPENAI_COMPAT".equals(cfg.ai.providerMode) ? "Remote OpenAI-Compatible API" : "Local Offline Assistant"),
-                        "• Minimal Context: " + (cfg.ai.includeMinimalContext ? "ON (Shares active profile/kit names only)" : "OFF")
+                        "ControlCraft Enhancements — Fair-Play Modular Improvements",
+                        "• 20 organized accordion categories — ALL collapsed by default when opened.",
+                        "• " + totalEnh + " legitimate fair-play enhancements currently available (" + enabledEnh + " enabled).",
+                        "• Every enhancement starts OFF by default and saves independently.",
+                        "• Fair-Play Enforced: " + excludedGroups + " cheat/automation groups intentionally excluded (view in Fair-Play Audit).",
+                        "• Active Keybind Profile: " + cfg.activeKeybindProfile + " | Extra Multi-Keys: " + ControlCraftClient.getMultiKeyBindingManager().countTotalExtraBindings(),
+                        "• Press [HOME] anytime to globally hide/restore all ControlCraft widgets."
                 };
                 for (int i = 0; i < lines.length; i++) {
                     g.text(this.font, Component.literal(lines[i]), contentX + 12, boxY + 12 + i * 16, i == 0 ? accent : ControlTheme.TEXT_SECONDARY, false);

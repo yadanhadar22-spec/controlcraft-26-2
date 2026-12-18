@@ -35,7 +35,7 @@ public final class IconPackManager {
 
     public static final List<String> CATEGORIES = List.of(
             "dashboard", "kits", "enchant", "keybinds", "automation", "hud",
-            "profiles", "smart", "ai", "appearance", "config", "search",
+            "profiles", "smart", "enhancements", "appearance", "config", "search",
             "favorites", "backup", "tools", "changelog"
     );
 

@@ -26,6 +26,7 @@ public class KeybindManager {
     public static KeyMapping PREVIOUS_KIT_KEY;
     public static KeyMapping OPEN_SETTINGS_KEY;
     public static KeyMapping CANCEL_SEQUENCE_KEY;
+    public static KeyMapping HIDE_ALL_WIDGETS_KEY;
 
     private final Set<String> recentlyChanged = new LinkedHashSet<>();
 
@@ -44,6 +45,8 @@ public class KeybindManager {
                 "key.controlcraft.open_settings", InputConstants.Type.KEYSYM, InputConstants.KEY_O, MAIN_CATEGORY));
         CANCEL_SEQUENCE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.controlcraft.cancel_sequence", InputConstants.Type.KEYSYM, InputConstants.KEY_END, MAIN_CATEGORY));
+        HIDE_ALL_WIDGETS_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.controlcraft.hide_all_widgets", InputConstants.Type.KEYSYM, InputConstants.KEY_HOME, MAIN_CATEGORY));
     }
 
     public void markRecentlyChanged(String keyName) {

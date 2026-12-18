@@ -20,6 +20,8 @@ public class MouseHandlerMixin {
             boolean isDown = action == GLFW.GLFW_PRESS;
             if (ControlCraftClient.getKeySequenceManager().handleInputEvent(key, isDown)) {
                 ci.cancel();
+            } else if (ControlCraftClient.getMultiKeyBindingManager() != null) {
+                ControlCraftClient.getMultiKeyBindingManager().forwardManualInput(key.getName(), isDown, isDown);
             }
         }
     }

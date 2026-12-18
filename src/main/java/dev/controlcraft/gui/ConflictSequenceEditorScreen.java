@@ -143,26 +143,37 @@ public class ConflictSequenceEditorScreen extends Screen {
         }).bounds(rightX, 74, 214, 20).build());
 
         customDelayBox = new EditBox(this.font, rightX, 100, 98, 18, Component.literal("Custom Delay"));
-        customDelayBox.setValue(String.valueOf(rule.delaySeconds));
+        customDelayBox.setHint(Component.literal("ms or sec"));
+        customDelayBox.setValue(rule.delayMs + "ms");
         this.addRenderableWidget(customDelayBox);
 
         this.addRenderableWidget(Button.builder(Component.literal("Apply Delay"), btn -> {
             try {
-                double val = Double.parseDouble(customDelayBox.getValue().trim());
-                if (val < 0.05 || val > 60.0) {
-                    ControlCraftClient.getNotificationManager().showError("Invalid delay value (0.05 - 60s).");
+                String raw = customDelayBox.getValue().trim().toLowerCase(java.util.Locale.ROOT);
+                int ms;
+                if (raw.endsWith("ms")) {
+                    ms = Integer.parseInt(raw.substring(0, raw.length() - 2).trim());
+                } else if (raw.endsWith("s")) {
+                    ms = (int) Math.round(Double.parseDouble(raw.substring(0, raw.length() - 1).trim()) * 1000.0);
+                } else {
+                    double parsed = Double.parseDouble(raw);
+                    // Whole numbers >= 50 are treated directly as milliseconds (e.g. 125, 250, 375, 725, 1000)
+                    ms = (!raw.contains(".") && parsed >= 50.0) ? (int) Math.round(parsed) : (int) Math.round(parsed * 1000.0);
+                }
+                if (ms < 50 || ms > 60000) {
+                    ControlCraftClient.getNotificationManager().showError("Invalid delay (50 - 60000ms).");
                     return;
                 }
                 undoHistory.pushSnapshot(captureSnapshot());
-                rule.delaySeconds = val;
-                rule.delayMs = (int) Math.round(val * 1000.0);
+                rule.delayMs = ms;
+                rule.delaySeconds = ms / 1000.0;
                 rule.speedPreset = "CUSTOM";
                 ControlCraftClient.getConfigManager().save();
-                ControlCraftClient.getConfigManager().getActivityLog().record("Sequence", "Set " + rule.keyDisplayName + " delay to " + val + "s");
-                ControlCraftClient.getNotificationManager().showSuccess("DELAY SAVED", val + "s");
+                ControlCraftClient.getConfigManager().getActivityLog().record("Sequence", "Set " + rule.keyDisplayName + " delay to " + ms + "ms");
+                ControlCraftClient.getNotificationManager().showSuccess("DELAY SAVED", ms + "ms");
                 this.init();
             } catch (NumberFormatException e) {
-                ControlCraftClient.getNotificationManager().showError("Invalid delay value.");
+                ControlCraftClient.getNotificationManager().showError("Enter e.g. 125ms, 375, or 0.5s.");
             }
         }).bounds(rightX + 104, 99, 110, 20).build());
 

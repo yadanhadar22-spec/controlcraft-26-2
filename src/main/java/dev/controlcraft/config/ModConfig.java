@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 public class ModConfig {
-    public int schemaVersion = 4;
+    public int schemaVersion = 5;
     public String activeProfile = "Default";
 
     public PauseMenuConfig pauseMenu = new PauseMenuConfig();
@@ -21,7 +21,10 @@ public class ModConfig {
     public NotificationsConfig notifications = new NotificationsConfig();
     public AppearanceConfig appearance = new AppearanceConfig();
     public ProfileStudioConfig profileStudio = new ProfileStudioConfig();
-    public AiConfig ai = new AiConfig();
+    public String activeKeybindProfile = "Default";
+    public Map<String, List<String>> multiKeyBindings = new LinkedHashMap<>();
+    public Map<String, Boolean> enhancementStates = new LinkedHashMap<>();
+    public Map<String, Integer> enhancementThresholds = new LinkedHashMap<>();
     public GeneralConfig general = new GeneralConfig();
     public AdvancedConfig advanced = new AdvancedConfig();
     public Map<String, Integer> categoryColors = new LinkedHashMap<>();
@@ -174,6 +177,8 @@ public class ModConfig {
         public HudWidgetRect activeKitWidget = new HudWidgetRect(8, 8, 160, 32, true, 1.0f);
         public HudWidgetRect sequenceProgressWidget = new HudWidgetRect(8, 46, 185, 38, true, 1.0f);
         public HudWidgetRect smartSuggestionWidget = new HudWidgetRect(8, 90, 210, 34, true, 1.0f);
+        public boolean globalWidgetsHidden = false;
+        public boolean showHiddenIndicator = true;
     }
 
     public static class AutoSwitchRule {
@@ -414,15 +419,12 @@ public class ModConfig {
         }
     }
 
-    public static class AiConfig {
-        public boolean enabled = true;
-        public String providerMode = "LOCAL_OFFLINE"; // LOCAL_OFFLINE, REMOTE_OPENAI_COMPAT
-        public String endpointUrl = "https://api.openai.com/v1/chat/completions";
-        public String modelName = "gpt-4o-mini";
-        public int timeoutSeconds = 20;
-        public int maxResponseChars = 2400;
-        public boolean persistHistory = false;
-        public boolean includeMinimalContext = true;
+    public static class KeybindProfileData {
+        public String name = "Default";
+        public Map<String, String> bindings = new LinkedHashMap<>();
+        public Map<String, List<String>> multiKeyBindings = new LinkedHashMap<>();
+        public long createdAtMs = System.currentTimeMillis();
+        public long updatedAtMs = System.currentTimeMillis();
     }
 
 }

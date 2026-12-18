@@ -3,6 +3,7 @@ package dev.controlcraft.hud;
 import dev.controlcraft.ControlCraftClient;
 import dev.controlcraft.config.ConfigManager;
 import dev.controlcraft.config.ModConfig;
+import dev.controlcraft.enhancements.EnhancementRegistry;
 import dev.controlcraft.gui.theme.ControlTheme;
 import dev.controlcraft.gui.theme.UiRenderer;
 import dev.controlcraft.keybind.KeySequenceManager;
@@ -29,12 +30,12 @@ public class HudOverlayManager {
     private static final Identifier HUD_ID = Identifier.fromNamespaceAndPath(ControlCraftClient.MOD_ID, "hud_widgets");
     private static ItemStack defaultChestIcon;
 
-private static ItemStack getDefaultChestIcon() {
-    if (defaultChestIcon == null) {
-        defaultChestIcon = new ItemStack(Items.CHEST);
+    private static ItemStack getDefaultChestIcon() {
+        if (defaultChestIcon == null) {
+            defaultChestIcon = new ItemStack(Items.CHEST);
+        }
+        return defaultChestIcon;
     }
-    return defaultChestIcon;
-}
     private static final Map<String, ItemStack> ICON_STACK_CACHE = new HashMap<>();
 
     private final ConfigManager configManager;
@@ -99,10 +100,17 @@ private static ItemStack getDefaultChestIcon() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gui.screen() != null) return;
         ModConfig.HudConfig hud = configManager.getConfig().hud;
-        if (!hud.enabled) return;
-
         Font font = mc.font;
         int accent = ControlTheme.getAccent();
+
+        if (hud.globalWidgetsHidden) {
+            if (hud.showHiddenIndicator) {
+                g.fill(6, 6, 66, 18, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
+                g.text(font, Component.literal("CC Hidden"), 10, 8, ControlTheme.TEXT_MUTED, false);
+            }
+            return;
+        }
+        if (!hud.enabled) return;
 
         // 1. Active Kit Display HUD
         if (hud.activeKitWidget.visible) {
@@ -126,6 +134,86 @@ private static ItemStack getDefaultChestIcon() {
             String sug = ControlCraftClient.getSmartFeaturesManager().getCurrentSuggestionText();
             if (!sug.isEmpty()) {
                 renderSuggestionWidget(g, font, hud.smartSuggestionWidget, sug, accent);
+            }
+        }
+
+        // 4. Lightweight Fair-Play Informational Enhancement Readouts (only when toggled ON)
+        renderInfoEnhancementHud(g, mc, font, accent);
+    }
+
+    private void renderInfoEnhancementHud(GuiGraphicsExtractor g, Minecraft mc, Font font, int accent) {
+        if (mc.player == null || mc.level == null) return;
+        int y = 8;
+        int x = mc.getWindow().getGuiScaledWidth() - 152;
+        if (EnhancementRegistry.isEnabled("wld_coords")) {
+            String txt = String.format("XYZ: %.0f / %.0f / %.0f", mc.player.getX(), mc.player.getY(), mc.player.getZ());
+            g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
+            g.text(font, Component.literal(txt), x + 4, y + 3, ControlTheme.TEXT_PRIMARY, false);
+            y += 15;
+        }
+        if (EnhancementRegistry.isEnabled("wld_dim")) {
+            String dim = mc.level.dimension().identifier().getPath().toUpperCase(java.util.Locale.ROOT);
+            g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
+            g.text(font, Component.literal("DIM: " + dim), x + 4, y + 3, accent, false);
+            y += 15;
+        }
+        if (EnhancementRegistry.isEnabled("wld_light")) {
+            int light = mc.level.getMaxLocalRawBrightness(mc.player.blockPosition());
+            g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
+            g.text(font, Component.literal("Light: " + light), x + 4, y + 3, ControlTheme.TEXT_SECONDARY, false);
+            y += 15;
+        }
+        if (EnhancementRegistry.isEnabled("wld_weather")) {
+            String w = mc.level.isThundering() ? "Thunder" : (mc.level.isRaining() ? "Rain" : "Clear");
+            g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
+            g.text(font, Component.literal("Weather: " + w), x + 4, y + 3, ControlTheme.TEXT_SECONDARY, false);
+            y += 15;
+        }
+        if (EnhancementRegistry.isEnabled("wld_time")) {
+            long t = mc.level.getDayTime() % 24000L;
+            String phase = (t < 12541L || t > 23460L) ? "Day" : "Night";
+            g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
+            g.text(font, Component.literal("Time: " + phase + " (" + t + ")"), x + 4, y + 3, ControlTheme.TEXT_SECONDARY, false);
+            y += 15;
+        }
+        if (EnhancementRegistry.isEnabled("mov_sprint") && mc.player.isSprinting()) {
+            g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
+            g.text(font, Component.literal("State: SPRINTING"), x + 4, y + 3, ControlTheme.SUCCESS, false);
+            y += 15;
+        }
+        if (EnhancementRegistry.isEnabled("mov_sneak") && mc.player.isShiftKeyDown()) {
+            g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
+            g.text(font, Component.literal("State: SNEAKING"), x + 4, y + 3, ControlTheme.WARNING, false);
+            y += 15;
+        }
+        if (EnhancementRegistry.isEnabled("mov_dir")) {
+            g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
+            g.text(font, Component.literal("Facing: " + mc.player.getDirection().getName().toUpperCase(java.util.Locale.ROOT)), x + 4, y + 3, accent, false);
+            y += 15;
+        }
+        if (EnhancementRegistry.isEnabled("cmb_totem_warn")) {
+            int totems = 0;
+            for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
+                var st = mc.player.getInventory().getItem(i);
+                if (st.is(Items.TOTEM_OF_UNDYING)) totems += st.getCount();
+            }
+            g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
+            g.text(font, Component.literal("Totems: " + totems), x + 4, y + 3, totems > 0 ? ControlTheme.SUCCESS : ControlTheme.ERROR, false);
+            y += 15;
+        }
+        if (EnhancementRegistry.isEnabled("cmb_low_hp")) {
+            float pct = (mc.player.getHealth() / Math.max(1.0f, mc.player.getMaxHealth())) * 100.0f;
+            if (pct <= EnhancementRegistry.getThreshold("cmb_low_hp")) {
+                g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.ERROR, 0.35f));
+                g.text(font, Component.literal(String.format("LOW HP: %.0f%%", pct)), x + 4, y + 3, ControlTheme.ERROR, false);
+                y += 15;
+            }
+        }
+        if (EnhancementRegistry.isEnabled("inv_full_warning")) {
+            int free = mc.player.getInventory().getFreeSlot();
+            if (free == -1) {
+                g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.WARNING, 0.35f));
+                g.text(font, Component.literal("Inventory Full!"), x + 4, y + 3, ControlTheme.WARNING, false);
             }
         }
     }
