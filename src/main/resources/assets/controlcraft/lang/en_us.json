@@ -16,5 +16,6 @@
   "controlcraft.message.unable_to_save_kit": "Unable to save Kit.",
   "controlcraft.message.invalid_delay": "Invalid delay value.",
   "controlcraft.message.multi_action_key": "Multiple actions are assigned to this key.",
-  "controlcraft.message.select_execution_order": "Which action would you like to execute first?"
+  "controlcraft.message.select_execution_order": "Which action would you like to execute first?",
+  "key.controlcraft.hide_all_widgets": "Hide / Restore All ControlCraft Widgets"
 }
