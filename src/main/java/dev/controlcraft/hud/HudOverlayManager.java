@@ -170,7 +170,7 @@ public class HudOverlayManager {
             y += 15;
         }
         if (EnhancementRegistry.isEnabled("wld_time")) {
-            long t = mc.level.getDayTime() % 24000L;
+            long t = mc.level.getOverworldClockTime() % 24000L;
             String phase = (t < 12541L || t > 23460L) ? "Day" : "Night";
             g.fill(x, y, x + 144, y + 13, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.72f));
             g.text(font, Component.literal("Time: " + phase + " (" + t + ")"), x + 4, y + 3, ControlTheme.TEXT_SECONDARY, false);
