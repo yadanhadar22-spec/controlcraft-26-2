@@ -80,6 +80,10 @@ public class ControlDashboardScreen extends Screen {
     private String selectedPreviewKitId = null;
     private final java.util.Deque<String> appearanceUndoStack = new java.util.ArrayDeque<>();
     private final java.util.Deque<String> appearanceRedoStack = new java.util.ArrayDeque<>();
+    private record ClickRegion(int x, int y, int w, int h, String label, boolean primary, Runnable action) {}
+    private final List<ClickRegion> modernButtons = new ArrayList<>();
+    private final List<ClickRegion> sidebarRegions = new ArrayList<>();
+    private boolean lastEffectiveCollapsed = false;
 
     public ControlDashboardScreen(Screen parent) {
         this(parent, Section.OVERVIEW);
@@ -95,20 +99,23 @@ public class ControlDashboardScreen extends Screen {
     @Override
     protected void init() {
         this.clearWidgets();
+        modernButtons.clear();
+        sidebarRegions.clear();
         ModConfig cfg = ControlCraftClient.getConfigManager().getConfig();
         boolean autoNarrow = this.width < 560;
         boolean effectiveCollapsed = sidebarCollapsed || autoNarrow;
-        sidebarW = effectiveCollapsed ? 42 : Math.max(115, Math.min(200, cfg.appearance.sidebarWidth));
-        contentX = sidebarW + 10;
+        lastEffectiveCollapsed = effectiveCollapsed;
+        sidebarW = effectiveCollapsed ? 42 : Math.max(152, Math.min(210, Math.max(166, cfg.appearance.sidebarWidth)));
+        contentX = sidebarW + 12;
         contentY = topBarH + 8;
-        contentW = this.width - contentX - 10;
+        contentW = this.width - contentX - 12;
         contentH = this.height - contentY - 10;
 
-        // Top Bar
-        this.addRenderableWidget(Button.builder(Component.literal(effectiveCollapsed ? ">>" : "<<"), btn -> {
+        // Top Bar custom modern buttons
+        modernButtons.add(new ClickRegion(6, 7, 26, 20, effectiveCollapsed ? ">>" : "<<", false, () -> {
             sidebarCollapsed = !sidebarCollapsed;
             this.init();
-        }).bounds(6, 7, 26, 20).build());
+        }));
 
         String prevGlobal = globalSearchBox != null ? globalSearchBox.getValue() : "";
         int searchW = Math.min(200, Math.max(100, this.width / 5));
@@ -118,19 +125,17 @@ public class ControlDashboardScreen extends Screen {
         globalSearchBox.setValue(prevGlobal);
         this.addRenderableWidget(globalSearchBox);
 
-        this.addRenderableWidget(Button.builder(Component.literal("Close"), btn -> onClose())
-                .bounds(this.width - 58, 7, 50, 20).build());
+        modernButtons.add(new ClickRegion(this.width - 58, 7, 50, 20, "Close", false, this::onClose));
 
-        // Sidebar Navigation
+        // Sidebar Navigation (borderless sleek modern items, no grey vanilla boxes)
         int sy = topBarH + 8;
-        int btnH = Math.min(24, Math.max(18, (this.height - topBarH - 24) / Section.values().length - 2));
+        int btnH = Math.min(25, Math.max(20, (this.height - topBarH - 24) / Section.values().length - 3));
         for (Section sec : Section.values()) {
-            String label = effectiveCollapsed ? "" : sec.title;
-            int bx = effectiveCollapsed ? 6 : 28;
-            int bw = effectiveCollapsed ? sidebarW - 12 : sidebarW - 34;
-            this.addRenderableWidget(Button.builder(Component.literal(label), btn -> switchSection(sec))
-                    .bounds(bx, sy, bw, btnH).build());
-            sy += btnH + 2;
+            int bx = 6;
+            int bw = sidebarW - 12;
+            Section target = sec;
+            sidebarRegions.add(new ClickRegion(bx, sy, bw, btnH, sec.title, false, () -> switchSection(target)));
+            sy += btnH + 3;
         }
 
         refreshCaches();
@@ -185,54 +190,39 @@ public class ControlDashboardScreen extends Screen {
     }
 
     private void initOverviewWidgets() {
-        int y = contentY + 92;
-        int bw = Math.min(110, (contentW - 24) / 5);
-        this.addRenderableWidget(Button.builder(Component.literal("+ New Kit"), btn -> {
+        int y = contentY + 94;
+        int gap = 6;
+        int bw = Math.min(116, (contentW - gap * 4) / 5);
+        modernButtons.add(new ClickRegion(contentX, y, bw, 22, "+ New Kit", true, () -> {
             Kit k = ControlCraftClient.getKitManager().createKit("New Kit");
             Minecraft.getInstance().gui.setScreen(new KitEditorScreen(this, k));
-        }).bounds(contentX, y, bw, 20).build());
+        }));
+        modernButtons.add(new ClickRegion(contentX + (bw + gap), y, bw, 22, "Kit Wheel", false, () ->
+                Minecraft.getInstance().gui.setScreen(new KitWheelScreen(this))));
+        modernButtons.add(new ClickRegion(contentX + (bw + gap) * 2, y, bw, 22, "Keybind Profiles", false, () ->
+                Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))));
+        modernButtons.add(new ClickRegion(contentX + (bw + gap) * 3, y, bw, 22, "HUD Editor", false, () ->
+                Minecraft.getInstance().gui.setScreen(new HudEditorScreen(this))));
+        modernButtons.add(new ClickRegion(contentX + (bw + gap) * 4, y, bw, 22, "Enhancements", false, () ->
+                Minecraft.getInstance().gui.setScreen(new EnhancementsScreen(this))));
 
-        this.addRenderableWidget(Button.builder(Component.literal("Kit Wheel"), btn ->
-                Minecraft.getInstance().gui.setScreen(new KitWheelScreen(this))
-        ).bounds(contentX + bw + 6, y, bw, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("Keybind Profiles"), btn ->
-                Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))
-        ).bounds(contentX + (bw + 6) * 2, y, bw, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("HUD Editor"), btn ->
-                Minecraft.getInstance().gui.setScreen(new HudEditorScreen(this))
-        ).bounds(contentX + (bw + 6) * 3, y, bw, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("Enhancements"), btn ->
-                Minecraft.getInstance().gui.setScreen(new EnhancementsScreen(this))
-        ).bounds(contentX + (bw + 6) * 4, y, bw, 20).build());
-
-        int y2 = y + 26;
-        this.addRenderableWidget(Button.builder(Component.literal("Random Kit"), btn ->
+        int y2 = y + 28;
+        modernButtons.add(new ClickRegion(contentX, y2, bw, 22, "Random Kit", false, () ->
                 ControlCraftClient.getKitManager().pickRandomKit().ifPresent(k ->
-                        ControlCraftClient.getKitSwitchingManager().applyKit(k))
-        ).bounds(contentX, y2, bw, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("Compare Kits"), btn ->
-                Minecraft.getInstance().gui.setScreen(new KitComparisonScreen(this))
-        ).bounds(contentX + bw + 6, y2, bw, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("Profile Studio"), btn ->
-                Minecraft.getInstance().gui.setScreen(new ProfileStudioScreen(this))
-        ).bounds(contentX + (bw + 6) * 2, y2, bw, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("MC Keybinds"), btn ->
-                Minecraft.getInstance().gui.setScreen(new KeyBindsScreen(this, Minecraft.getInstance().options))
-        ).bounds(contentX + (bw + 6) * 3, y2, bw, 20).build());
-
+                        ControlCraftClient.getKitSwitchingManager().applyKit(k))));
+        modernButtons.add(new ClickRegion(contentX + (bw + gap), y2, bw, 22, "Compare Kits", false, () ->
+                Minecraft.getInstance().gui.setScreen(new KitComparisonScreen(this))));
+        modernButtons.add(new ClickRegion(contentX + (bw + gap) * 2, y2, bw, 22, "Profile Studio", false, () ->
+                Minecraft.getInstance().gui.setScreen(new ProfileStudioScreen(this))));
+        modernButtons.add(new ClickRegion(contentX + (bw + gap) * 3, y2, bw, 22, "MC Keybinds", false, () ->
+                Minecraft.getInstance().gui.setScreen(new KeyBindsScreen(this, Minecraft.getInstance().options))));
         boolean hidden = ControlCraftClient.getConfigManager().getConfig().hud.globalWidgetsHidden;
-        this.addRenderableWidget(Button.builder(Component.literal(hidden ? "Show Widgets" : "Hide Widgets"), btn -> {
+        modernButtons.add(new ClickRegion(contentX + (bw + gap) * 4, y2, bw, 22, hidden ? "Show Widgets" : "Hide Widgets", false, () -> {
             var h = ControlCraftClient.getConfigManager().getConfig().hud;
             h.globalWidgetsHidden = !h.globalWidgetsHidden;
             ControlCraftClient.getConfigManager().save();
             this.init();
-        }).bounds(contentX + (bw + 6) * 4, y2, bw, 20).build());
+        }));
     }
 
     private void initKitManagerWidgets() {
@@ -1049,29 +1039,31 @@ public class ControlDashboardScreen extends Screen {
         g.fill(0, topBarH, sidebarW, this.height, ControlTheme.bgSidebar());
         g.fill(sidebarW - 1, topBarH, sidebarW, this.height, ControlTheme.borderSubtle());
 
-        // Sidebar Icons
-        int sy = topBarH + 8;
-        int btnH = Math.min(24, Math.max(18, (this.height - topBarH - 24) / Section.values().length - 2));
-        for (Section sec : Section.values()) {
+        // Sleek Borderless Sidebar Navigation
+        Section[] sections = Section.values();
+        for (int i = 0; i < Math.min(sections.length, sidebarRegions.size()); i++) {
+            Section sec = sections[i];
+            ClickRegion r = sidebarRegions.get(i);
             boolean isSel = (sec == activeSection);
-            boolean isHov = UiRenderer.isInside(mouseX, mouseY, 2, sy, sidebarW - 6, btnH);
+            boolean isHov = UiRenderer.isInside(mouseX, mouseY, r.x(), r.y(), r.w(), r.h());
             boolean isAct = (sec == Section.ENHANCEMENTS && EnhancementRegistry.countEnabled() > 0)
                     || (sec == Section.HUD && cfg.hud.enabled && !cfg.hud.globalWidgetsHidden);
-            if (isSel) {
-                g.fill(2, sy, sidebarW - 3, sy + btnH, ControlTheme.withAlpha(accent, 0.14f));
-                g.fill(2, sy, 5, sy + btnH, accent);
-            } else if (isHov) {
-                g.fill(2, sy, sidebarW - 3, sy + btnH, ControlTheme.withAlpha(0xFFFFFFFF, 0.05f));
-            }
-            if (!sidebarCollapsed && this.width >= 560) {
-                IconPackManager.drawCategoryIcon(g, sec.iconKey, 8, sy + (btnH - 16) / 2, isHov, isSel, isAct, false, accent);
-            }
-            sy += btnH + 2;
+            UiRenderer.drawSidebarNavItem(g, this.font, r.x(), r.y(), r.w(), r.h(),
+                    r.label(), isHov, isSel, accent, lastEffectiveCollapsed);
+            int iconX = lastEffectiveCollapsed ? r.x() + (r.w() - 16) / 2 : r.x() + 7;
+            IconPackManager.drawCategoryIcon(g, sec.iconKey, iconX, r.y() + (r.h() - 16) / 2, isHov, isSel, isAct, false, accent);
         }
 
-        // Section Header
+        // Draw custom modern buttons (top bar + dashboard quick actions)
+        for (ClickRegion b : modernButtons) {
+            boolean hov = UiRenderer.isInside(mouseX, mouseY, b.x(), b.y(), b.w(), b.h());
+            UiRenderer.drawModernButton(g, this.font, b.x(), b.y(), b.w(), b.h(), b.label(), hov, b.primary(), accent);
+        }
+
+        // Section Header (only reserve right space on Appearance tab where header buttons sit)
+        int rightReserve = (activeSection == Section.APPEARANCE) ? 250 : 0;
         UiRenderer.drawSectionHeader(g, this.font, activeSection.iconItem, activeSection.title, activeSection.description,
-                contentX, contentY, contentW, accent);
+                contentX, contentY, contentW, accent, rightReserve);
 
         // Global Search Everywhere Overlay
         String gq = globalSearchBox != null ? globalSearchBox.getValue().trim() : "";
@@ -1133,7 +1125,7 @@ public class ControlDashboardScreen extends Screen {
                 String activeKitName = ControlCraftClient.getKitManager().getKit(cfg.kitSwitching.lastUsedKitId).map(k -> k.name).orElse("None");
                 int totalKits = ControlCraftClient.getKitManager().getAllKitsOrdered().size();
                 UiRenderer.drawStatCard(g, this.font, contentX + cardW + 6, contentY + 32, cardW, 50,
-                        "Active Kit", activeKitName, totalKits + " saved kits", ControlTheme.ACCENT_EMERALD);
+                        "Active Kit", activeKitName, (totalKits == 1 ? "1 saved kit" : totalKits + " saved kits"), ControlTheme.ACCENT_EMERALD);
                 int confs = cachedConflicts.size();
                 UiRenderer.drawStatCard(g, this.font, contentX + (cardW + 6) * 2, contentY + 32, cardW, 50,
                         "Key Conflicts", confs + " Shared", confs > 0 ? "Review in Keybinds" : "All clean", confs > 0 ? ControlTheme.WARNING : ControlTheme.SUCCESS);
@@ -1142,8 +1134,8 @@ public class ControlDashboardScreen extends Screen {
                         "Enhancements", enhOn + " Active", (cfg.hud.enabled && !cfg.hud.globalWidgetsHidden ? "HUD ON" : "HUD Hidden"), ControlTheme.ACCENT_VIOLET);
 
                 // Recent Activity panel
-                int actTop = contentY + 146;
-                UiRenderer.drawBeveledPanel(g, contentX, actTop, contentW, contentH - 150, ControlTheme.bgPanel(), ControlTheme.borderSubtle());
+                int actTop = contentY + 152;
+                UiRenderer.drawBeveledPanel(g, contentX, actTop, contentW, contentH - 156, ControlTheme.bgPanel(), ControlTheme.borderSubtle());
                 g.text(this.font, Component.literal("Recent Activity"), contentX + 10, actTop + 8, accent, false);
                 List<ActivityLog.Entry> allLogs = ControlCraftClient.getConfigManager().getActivityLog().getEntries();
                 List<ActivityLog.Entry> logs = allLogs.subList(0, Math.min(6, allLogs.size()));
@@ -1448,6 +1440,18 @@ public class ControlDashboardScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
+        for (ClickRegion r : sidebarRegions) {
+            if (UiRenderer.isInside(event.x(), event.y(), r.x(), r.y(), r.w(), r.h())) {
+                r.action().run();
+                return true;
+            }
+        }
+        for (ClickRegion b : modernButtons) {
+            if (UiRenderer.isInside(event.x(), event.y(), b.x(), b.y(), b.w(), b.h())) {
+                b.action().run();
+                return true;
+            }
+        }
         if (super.mouseClicked(event, isDoubleClick)) return true;
         String gq = globalSearchBox != null ? globalSearchBox.getValue().trim() : "";
         if (!gq.isEmpty()) {
