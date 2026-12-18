@@ -22,8 +22,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Dedicated accordion UI for ControlCraft's 20 fair-play Enhancement categories.
- * All categories start collapsed by default and every enhancement starts OFF by default.
+ * 2-column collapsed-by-default accordion UI for ControlCraft's 20 fair-play Enhancement categories.
+ * Every enhancement starts OFF by default.
  */
 public class EnhancementsScreen extends Screen {
     private final Screen parent;
@@ -34,10 +34,16 @@ public class EnhancementsScreen extends Screen {
 
     private record Row(boolean isCategory, CategoryDef category, EnhancementDef enhancement) {}
     private List<Row> cachedRows = List.of();
+    private List<CategoryDef> cachedGridCategories = List.of();
 
     public EnhancementsScreen(Screen parent) {
         super(Component.literal("Enhancements"));
         this.parent = parent;
+    }
+
+    private boolean isTwoColumnGridMode() {
+        String q = searchBox != null ? searchBox.getValue().trim() : "";
+        return expandedCategories.isEmpty() && q.isEmpty() && this.width >= 480;
     }
 
     @Override
@@ -46,7 +52,8 @@ public class EnhancementsScreen extends Screen {
 
         // Top Bar
         String prevQ = searchBox != null ? searchBox.getValue() : "";
-        searchBox = new EditBox(this.font, 12, 7, Math.min(200, Math.max(110, this.width / 4)), 20, Component.literal("Search Enhancements"));
+        int searchW = Math.min(180, Math.max(96, this.width / 5));
+        searchBox = new EditBox(this.font, 12, 7, searchW, 20, Component.literal("Search Enhancements"));
         searchBox.setHint(Component.literal("Search enhancements..."));
         searchBox.setValue(prevQ);
         searchBox.setResponder(q -> {
@@ -85,8 +92,43 @@ public class EnhancementsScreen extends Screen {
 
         if (showExcludedView) return;
 
+        int topY = 58;
+        if (isTwoColumnGridMode()) {
+            cachedGridCategories = EnhancementRegistry.getCategories();
+            int cardH = 34;
+            int gapX = 10;
+            int gapY = 6;
+            int colW = (this.width - 28 - gapX) / 2;
+            int rowStride = cardH + gapY;
+            int totalRows = (cachedGridCategories.size() + 1) / 2;
+            int visibleRows = Math.max(1, (this.height - topY - 12) / rowStride);
+            int maxScroll = Math.max(0, totalRows - visibleRows);
+            scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
+
+            for (int r = 0; r < visibleRows && (r + scrollOffset) < totalRows; r++) {
+                for (int c = 0; c < 2; c++) {
+                    int idx = (r + scrollOffset) * 2 + c;
+                    if (idx >= cachedGridCategories.size()) break;
+                    CategoryDef cat = cachedGridCategories.get(idx);
+                    int cx = 14 + c * (colW + gapX);
+                    int cy = topY + r * rowStride;
+                    int total = EnhancementRegistry.getByCategory(cat.id()).size();
+                    int enabledInCat = 0;
+                    for (EnhancementDef d : EnhancementRegistry.getByCategory(cat.id())) {
+                        if (EnhancementRegistry.isEnabled(d.id())) enabledInCat++;
+                    }
+                    String btnLabel = "[+] " + cat.name() + "  (" + enabledInCat + "/" + total + ")";
+                    this.addRenderableWidget(Button.builder(Component.literal(btnLabel), btn -> {
+                        expandedCategories.add(cat.id());
+                        scrollOffset = 0;
+                        this.init();
+                    }).bounds(cx + 24, cy + 6, colW - 30, 22).build());
+                }
+            }
+            return;
+        }
+
         rebuildRows();
-        int topY = 42;
         int rowH = 26;
         int visible = Math.max(1, (this.height - topY - 12) / rowH);
         int maxScroll = Math.max(0, cachedRows.size() - visible);
@@ -190,10 +232,49 @@ public class EnhancementsScreen extends Screen {
             return;
         }
 
-        int topY = 42;
+        // Subheader with Fair-Play & "All OFF by default" badge
+        int enabledTotal = EnhancementRegistry.countEnabled();
+        int totalCount = EnhancementRegistry.getAll().size();
+        g.text(this.font, Component.literal("Enhancements (" + enabledTotal + "/" + totalCount + " active)"),
+                14, 41, ControlTheme.TEXT_PRIMARY, false);
+        UiRenderer.drawBadge(g, this.font, "All OFF by default", 200, 38,
+                ControlTheme.withAlpha(ControlTheme.SUCCESS, 0.22f), ControlTheme.SUCCESS);
+        UiRenderer.drawBadge(g, this.font, "20 Fair-Play Categories", 312, 38,
+                ControlTheme.withAlpha(accent, 0.20f), accent);
+
+        int topY = 58;
+        if (isTwoColumnGridMode()) {
+            int cardH = 34;
+            int gapX = 10;
+            int gapY = 6;
+            int colW = (this.width - 28 - gapX) / 2;
+            int rowStride = cardH + gapY;
+            int totalRows = (cachedGridCategories.size() + 1) / 2;
+            int visibleRows = Math.max(1, (this.height - topY - 12) / rowStride);
+
+            for (int r = 0; r < visibleRows && (r + scrollOffset) < totalRows; r++) {
+                for (int c = 0; c < 2; c++) {
+                    int idx = (r + scrollOffset) * 2 + c;
+                    if (idx >= cachedGridCategories.size()) break;
+                    CategoryDef cat = cachedGridCategories.get(idx);
+                    int cx = 14 + c * (colW + gapX);
+                    int cy = topY + r * rowStride;
+                    boolean hov = UiRenderer.isInside(mouseX, mouseY, cx, cy, colW, cardH);
+                    int enabledInCat = 0;
+                    for (EnhancementDef d : EnhancementRegistry.getByCategory(cat.id())) {
+                        if (EnhancementRegistry.isEnabled(d.id())) enabledInCat++;
+                    }
+                    UiRenderer.drawCard(g, cx, cy, colW, cardH, hov, enabledInCat > 0, accent);
+                    IconPackManager.drawCategoryIcon(g, cat.iconKey(), cx + 5, cy + 9, hov, false, enabledInCat > 0, false, accent);
+                }
+            }
+            UiRenderer.drawScrollbar(g, this.width - 10, topY, this.height - topY - 12, scrollOffset, visibleRows, totalRows, accent);
+            super.extractRenderState(g, mouseX, mouseY, partialTick);
+            return;
+        }
+
         int rowH = 26;
         int visible = Math.max(1, (this.height - topY - 12) / rowH);
-
         for (int i = 0; i < visible && (i + scrollOffset) < cachedRows.size(); i++) {
             Row row = cachedRows.get(i + scrollOffset);
             int ry = topY + i * rowH;
@@ -226,7 +307,7 @@ public class EnhancementsScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (!showExcludedView) {
-            scrollOffset = Math.max(0, scrollOffset - (int) Math.signum(scrollY) * 2);
+            scrollOffset = Math.max(0, scrollOffset - (int) Math.signum(scrollY));
             this.init();
             return true;
         }

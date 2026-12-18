@@ -77,6 +77,9 @@ public class ControlDashboardScreen extends Screen {
     private String cachedGlobalQuery = "";
     private List<SearchEntry> cachedGlobalResults = List.of();
     private ControlCraftSelfTest.TestReport lastTestReport;
+    private String selectedPreviewKitId = null;
+    private final java.util.Deque<String> appearanceUndoStack = new java.util.ArrayDeque<>();
+    private final java.util.Deque<String> appearanceRedoStack = new java.util.ArrayDeque<>();
 
     public ControlDashboardScreen(Screen parent) {
         this(parent, Section.OVERVIEW);
@@ -172,10 +175,8 @@ public class ControlDashboardScreen extends Screen {
         switch (activeSection) {
             case OVERVIEW -> initOverviewWidgets();
             case KIT_MANAGER -> initKitManagerWidgets();
-            case ENCHANTMENTS -> initEnchantmentWidgets();
             case KEYBINDS -> initKeybindWidgets();
             case HUD -> initHudWidgets();
-            case SMART -> initSmartWidgets();
             case ENHANCEMENTS -> initEnhancementsWidgets();
             case PROFILES -> initProfileWidgets();
             case APPEARANCE -> initAppearanceWidgets();
@@ -195,8 +196,8 @@ public class ControlDashboardScreen extends Screen {
                 Minecraft.getInstance().gui.setScreen(new KitWheelScreen(this))
         ).bounds(contentX + bw + 6, y, bw, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Enchant Editor"), btn ->
-                openStandaloneEnchantmentEditor()
+        this.addRenderableWidget(Button.builder(Component.literal("Keybind Profiles"), btn ->
+                Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))
         ).bounds(contentX + (bw + 6) * 2, y, bw, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("HUD Editor"), btn ->
@@ -318,35 +319,83 @@ public class ControlDashboardScreen extends Screen {
             }
         } else {
             List<Kit> kits = getFilteredKits();
+            boolean splitPreview = contentW >= 460;
+            int listW = splitPreview ? (contentW - 196) : contentW;
+            if (!kits.isEmpty() && (selectedPreviewKitId == null || km.getKit(selectedPreviewKitId).isEmpty())) {
+                selectedPreviewKitId = kits.get(0).id;
+            }
             scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, kits.size() - visible)));
             for (int i = 0; i < visible && (i + scrollOffset) < kits.size(); i++) {
                 Kit k = kits.get(i + scrollOffset);
                 int ry = listTop + i * rowH;
-                int rx = contentX + contentW - 224;
-                this.addRenderableWidget(Button.builder(Component.literal(k.favorite ? "★" : "☆"), btn -> {
-                    k.favorite = !k.favorite;
-                    km.saveKit(k);
-                    this.init();
-                }).bounds(rx, ry + 4, 22, 20).build());
+                int rx = splitPreview ? (contentX + listW - 118) : (contentX + contentW - 224);
+                if (splitPreview) {
+                    this.addRenderableWidget(Button.builder(Component.literal(k.favorite ? "★" : "☆"), btn -> {
+                        k.favorite = !k.favorite;
+                        km.saveKit(k);
+                        this.init();
+                    }).bounds(rx, ry + 4, 22, 20).build());
+                    this.addRenderableWidget(Button.builder(Component.literal("View"), btn -> {
+                        selectedPreviewKitId = k.id;
+                        this.init();
+                    }).bounds(rx + 25, ry + 4, 40, 20).build());
+                    this.addRenderableWidget(Button.builder(Component.literal("Equip"), btn ->
+                            ControlCraftClient.getKitSwitchingManager().applyKit(k)
+                    ).bounds(rx + 68, ry + 4, 44, 20).build());
+                } else {
+                    this.addRenderableWidget(Button.builder(Component.literal(k.favorite ? "★" : "☆"), btn -> {
+                        k.favorite = !k.favorite;
+                        km.saveKit(k);
+                        this.init();
+                    }).bounds(rx, ry + 4, 22, 20).build());
+                    this.addRenderableWidget(Button.builder(Component.literal("Edit"), btn ->
+                            Minecraft.getInstance().gui.setScreen(new KitEditorScreen(this, k))
+                    ).bounds(rx + 25, ry + 4, 40, 20).build());
+                    this.addRenderableWidget(Button.builder(Component.literal("Clone"), btn ->
+                            Minecraft.getInstance().gui.setScreen(new KitCloneDialogScreen(this, k, this::init))
+                    ).bounds(rx + 68, ry + 4, 46, 20).build());
+                    this.addRenderableWidget(Button.builder(Component.literal("Equip"), btn ->
+                            ControlCraftClient.getKitSwitchingManager().applyKit(k)
+                    ).bounds(rx + 117, ry + 4, 46, 20).build());
+                    this.addRenderableWidget(Button.builder(Component.literal("Del"), btn -> {
+                        if (cfg.general.confirmBeforeDeletingKit) {
+                            Minecraft.getInstance().gui.setScreen(new ConfirmDialogScreen(this, "Delete Kit?",
+                                    "Delete '" + k.name + "' permanently?", () -> { km.deleteKit(k.id); this.init(); }));
+                        } else {
+                            km.deleteKit(k.id);
+                            this.init();
+                        }
+                    }).bounds(rx + 166, ry + 4, 40, 20).build());
+                }
+            }
+        }
+
+        // Loadout Preview actions (when split layout active)
+        if (!showTemplatesView && contentW >= 460 && selectedPreviewKitId != null) {
+            km.getKit(selectedPreviewKitId).ifPresent(sel -> {
+                int px = contentX + (contentW - 186);
+                int pw = 186;
+                int btnY = listBottom - 50;
                 this.addRenderableWidget(Button.builder(Component.literal("Edit"), btn ->
-                        Minecraft.getInstance().gui.setScreen(new KitEditorScreen(this, k))
-                ).bounds(rx + 25, ry + 4, 40, 20).build());
+                        Minecraft.getInstance().gui.setScreen(new KitEditorScreen(this, sel))
+                ).bounds(px + 8, btnY, 54, 18).build());
                 this.addRenderableWidget(Button.builder(Component.literal("Clone"), btn ->
-                        Minecraft.getInstance().gui.setScreen(new KitCloneDialogScreen(this, k, this::init))
-                ).bounds(rx + 68, ry + 4, 46, 20).build());
-                this.addRenderableWidget(Button.builder(Component.literal("Equip"), btn ->
-                        ControlCraftClient.getKitSwitchingManager().applyKit(k)
-                ).bounds(rx + 117, ry + 4, 46, 20).build());
+                        Minecraft.getInstance().gui.setScreen(new KitCloneDialogScreen(this, sel, this::init))
+                ).bounds(px + 66, btnY, 54, 18).build());
                 this.addRenderableWidget(Button.builder(Component.literal("Del"), btn -> {
                     if (cfg.general.confirmBeforeDeletingKit) {
                         Minecraft.getInstance().gui.setScreen(new ConfirmDialogScreen(this, "Delete Kit?",
-                                "Delete '" + k.name + "' permanently?", () -> { km.deleteKit(k.id); this.init(); }));
+                                "Delete '" + sel.name + "' permanently?", () -> { km.deleteKit(sel.id); selectedPreviewKitId = null; this.init(); }));
                     } else {
-                        km.deleteKit(k.id);
+                        km.deleteKit(sel.id);
+                        selectedPreviewKitId = null;
                         this.init();
                     }
-                }).bounds(rx + 166, ry + 4, 40, 20).build());
-            }
+                }).bounds(px + 124, btnY, 54, 18).build());
+                this.addRenderableWidget(Button.builder(Component.literal("Equip Loadout"), btn ->
+                        ControlCraftClient.getKitSwitchingManager().applyKit(sel)
+                ).bounds(px + 8, btnY + 22, pw - 16, 20).build());
+            });
         }
 
         // Bottom switching mode bar
@@ -450,6 +499,11 @@ public class ControlDashboardScreen extends Screen {
                     this.init();
                 }).bounds(fx, fy, fw, 18).build());
                 fx += fw + 3;
+            }
+            if (fx + 108 <= contentX + contentW) {
+                this.addRenderableWidget(Button.builder(Component.literal("Preview Cleanup"), btn ->
+                        Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))
+                ).bounds(contentX + contentW - 108, fy, 108, 18).build());
             }
 
             List<KeyMapping> list = getFilteredKeyMappings();
@@ -699,96 +753,157 @@ public class ControlDashboardScreen extends Screen {
         }
     }
 
+    private String snapshotAppearanceState() {
+        ModConfig.AppearanceConfig a = ControlCraftClient.getConfigManager().getConfig().appearance;
+        String pack = ControlCraftClient.getConfigManager().getConfig().profileStudio.iconPack;
+        return a.themePreset.name() + "|" + a.accentPreset + "|" + pack + "|" + a.previewScale + "|" + a.showChatOverlay;
+    }
+
+    private void applyAppearanceSnapshot(String snap) {
+        String[] parts = snap.split("\\|");
+        if (parts.length < 5) return;
+        ModConfig cfg = ControlCraftClient.getConfigManager().getConfig();
+        try {
+            cfg.appearance.themePreset = ModConfig.ThemePreset.valueOf(parts[0]);
+        } catch (IllegalArgumentException ignored) {}
+        cfg.appearance.accentPreset = parts[1];
+        cfg.profileStudio.iconPack = parts[2];
+        try {
+            cfg.appearance.previewScale = Integer.parseInt(parts[3]);
+        } catch (NumberFormatException ignored) {}
+        cfg.appearance.showChatOverlay = Boolean.parseBoolean(parts[4]);
+        ControlCraftClient.getConfigManager().save();
+    }
+
+    private void pushAppearanceUndo() {
+        appearanceUndoStack.push(snapshotAppearanceState());
+        if (appearanceUndoStack.size() > 25) appearanceUndoStack.removeLast();
+        appearanceRedoStack.clear();
+    }
+
     private void initAppearanceWidgets() {
-        ModConfig.AppearanceConfig acfg = ControlCraftClient.getConfigManager().getConfig().appearance;
-        int y = contentY + 28;
-        int colW = Math.min(240, (contentW - 12) / 2);
+        ModConfig cfg = ControlCraftClient.getConfigManager().getConfig();
+        ModConfig.AppearanceConfig acfg = cfg.appearance;
 
-        this.addRenderableWidget(Button.builder(Component.literal("Theme: " + acfg.themePreset.getDisplayName()), btn -> {
-            ModConfig.ThemePreset[] vals = ModConfig.ThemePreset.values();
-            acfg.themePreset = vals[(acfg.themePreset.ordinal() + 1) % vals.length];
-            ControlCraftClient.getConfigManager().save();
-            this.init();
-        }).bounds(contentX, y, colW, 20).build());
+        // Header action buttons matching Studio mockup: Undo, Redo, Compare, Save As New
+        int hBtnY = contentY + 1;
+        int rx = contentX + contentW;
+        this.addRenderableWidget(Button.builder(Component.literal("Save As New"), btn ->
+                Minecraft.getInstance().gui.setScreen(new ProfileStudioScreen(this))
+        ).bounds(rx - 86, hBtnY, 86, 18).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Compare"), btn ->
+                Minecraft.getInstance().gui.setScreen(new ProfileStudioScreen(this))
+        ).bounds(rx - 150, hBtnY, 60, 18).build());
+        Button redoBtn = Button.builder(Component.literal("Redo"), btn -> {
+            if (!appearanceRedoStack.isEmpty()) {
+                appearanceUndoStack.push(snapshotAppearanceState());
+                applyAppearanceSnapshot(appearanceRedoStack.pop());
+                this.init();
+            }
+        }).bounds(rx - 196, hBtnY, 42, 18).build();
+        redoBtn.active = !appearanceRedoStack.isEmpty();
+        this.addRenderableWidget(redoBtn);
+        Button undoBtn = Button.builder(Component.literal("Undo"), btn -> {
+            if (!appearanceUndoStack.isEmpty()) {
+                appearanceRedoStack.push(snapshotAppearanceState());
+                applyAppearanceSnapshot(appearanceUndoStack.pop());
+                this.init();
+            }
+        }).bounds(rx - 242, hBtnY, 42, 18).build();
+        undoBtn.active = !appearanceUndoStack.isEmpty();
+        this.addRenderableWidget(undoBtn);
 
-        this.addRenderableWidget(Button.builder(Component.literal("Accent: " + acfg.accentPreset), btn -> {
-            String[] acc = {"CYAN", "PURPLE", "EMERALD", "AMBER"};
-            int idx = 0;
-            for (int i = 0; i < acc.length; i++) if (acc[i].equalsIgnoreCase(acfg.accentPreset)) { idx = (i + 1) % acc.length; break; }
-            acfg.accentPreset = acc[idx];
-            ControlCraftClient.getConfigManager().save();
-            this.init();
-        }).bounds(contentX + colW + 10, y, colW, 20).build());
+        int leftW = contentW >= 460 ? (int) (contentW * 0.56) : contentW;
+        int y = contentY + 42;
 
-        this.addRenderableWidget(Button.builder(Component.literal("Background: " + acfg.backgroundStyle), btn -> {
-            String[] bgs = {"NONE", "GRID_TECH", "NEBULA_DARK", "MINIMAL_MESH"};
-            int idx = 0;
-            for (int i = 0; i < bgs.length; i++) if (bgs[i].equals(acfg.backgroundStyle)) { idx = (i + 1) % bgs.length; break; }
-            acfg.backgroundStyle = bgs[idx];
-            ControlCraftClient.getConfigManager().save();
-            this.init();
-        }).bounds(contentX, y + 26, colW, 20).build());
+        // Theme Presets (2x2 grid)
+        int tCardW = (leftW - 8) / 2;
+        int tCardH = 30;
+        for (int i = 0; i < ControlTheme.STUDIO_THEMES.length; i++) {
+            ModConfig.ThemePreset preset = ControlTheme.STUDIO_THEMES[i];
+            int cx = contentX + (i % 2) * (tCardW + 8);
+            int cy = y + (i / 2) * (tCardH + 6);
+            boolean active = acfg.themePreset == preset;
+            String lbl = (active ? "✓ " : "") + preset.getDisplayName();
+            this.addRenderableWidget(Button.builder(Component.literal(lbl), btn -> {
+                pushAppearanceUndo();
+                acfg.themePreset = preset;
+                ControlCraftClient.getConfigManager().save();
+                this.init();
+            }).bounds(cx + 22, cy + 5, tCardW - 26, 20).build());
+        }
 
-        this.addRenderableWidget(Button.builder(Component.literal("Animated FX: " + acfg.animatedThemeEffect), btn -> {
-            String[] fx = {"NONE", "PULSE", "SHIMMER", "SCANLINE"};
-            int idx = 0;
-            for (int i = 0; i < fx.length; i++) if (fx[i].equals(acfg.animatedThemeEffect)) { idx = (i + 1) % fx.length; break; }
-            acfg.animatedThemeEffect = fx[idx];
-            ControlCraftClient.getConfigManager().save();
-            this.init();
-        }).bounds(contentX + colW + 10, y + 26, colW, 20).build());
+        // Accent Colors (6 swatches)
+        int swY = y + 92;
+        int swW = Math.max(36, (leftW - 25) / 6);
+        for (int i = 0; i < ControlTheme.ACCENT_NAMES.length; i++) {
+            String name = ControlTheme.ACCENT_NAMES[i];
+            int sx = contentX + i * (swW + 5);
+            String shortLbl = ControlTheme.getAccentDisplayName(name);
+            if (swW < 52 && shortLbl.length() > 4) shortLbl = shortLbl.substring(0, 4);
+            this.addRenderableWidget(Button.builder(Component.literal(shortLbl), btn -> {
+                pushAppearanceUndo();
+                acfg.accentPreset = name;
+                ControlCraftClient.getConfigManager().save();
+                this.init();
+            }).bounds(sx, swY + 20, swW, 16).build());
+        }
 
-        this.addRenderableWidget(Button.builder(Component.literal("Sidebar Width: " + acfg.sidebarWidth + "px"), btn -> {
-            int[] w = {128, 148, 172};
-            int idx = 0;
-            for (int i = 0; i < w.length; i++) if (w[i] == acfg.sidebarWidth) { idx = (i + 1) % w.length; break; }
-            acfg.sidebarWidth = w[idx];
-            ControlCraftClient.getConfigManager().save();
-            this.init();
-        }).bounds(contentX, y + 52, colW, 20).build());
+        // Icon Pack Preview (3 cards side by side: Classic, Cyber Neon, Molten Forge)
+        int ipY = swY + 62;
+        IconPackManager.IconPack[] packs = IconPackManager.IconPack.values();
+        int ipW = Math.max(66, (leftW - 12) / 3);
+        for (int i = 0; i < packs.length; i++) {
+            IconPackManager.IconPack p = packs[i];
+            int px = contentX + i * (ipW + 6);
+            boolean active = IconPackManager.getActivePack() == p;
+            String shortName = p.displayName.replace("ControlCraft ", "");
+            this.addRenderableWidget(Button.builder(Component.literal((active ? "✓ " : "") + shortName), btn -> {
+                pushAppearanceUndo();
+                cfg.profileStudio.iconPack = p.folder;
+                ControlCraftClient.getConfigManager().save();
+                ControlCraftClient.getNotificationManager().showSuccess("ICON PACK", "Switched to " + p.displayName);
+                this.init();
+            }).bounds(px + 4, ipY + 34, ipW - 8, 18).build());
+        }
 
-        this.addRenderableWidget(Button.builder(Component.literal("Density: " + acfg.density.getDisplayName()), btn -> {
-            ModConfig.DensityMode[] d = ModConfig.DensityMode.values();
-            acfg.density = d[(acfg.density.ordinal() + 1) % d.length];
-            ControlCraftClient.getConfigManager().save();
-            this.init();
-        }).bounds(contentX + colW + 10, y + 52, colW, 20).build());
+        // Right Column Preview Controls (when wide enough)
+        if (contentW >= 460) {
+            int rColX = contentX + leftW + 12;
+            int rColW = contentW - leftW - 12;
+            int pBotY = contentY + contentH - 50;
+            this.addRenderableWidget(Button.builder(Component.literal("Scale: " + acfg.previewScale + "%"), btn -> {
+                pushAppearanceUndo();
+                acfg.previewScale = acfg.previewScale == 100 ? 75 : 100;
+                ControlCraftClient.getConfigManager().save();
+                this.init();
+            }).bounds(rColX + 8, pBotY, (rColW - 20) / 2, 18).build());
 
-        // Theme Sharing
-        this.addRenderableWidget(Button.builder(Component.literal("Share Theme (Copy)"), btn -> {
-            Minecraft.getInstance().keyboardHandler.setClipboard(ControlCraftClient.getConfigManager().exportThemeJson());
-            ControlCraftClient.getNotificationManager().showSuccess("THEME COPIED", "Theme JSON copied to clipboard.");
-        }).bounds(contentX, y + 82, colW, 20).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Chat: " + (acfg.showChatOverlay ? "ON" : "OFF")), btn -> {
+                pushAppearanceUndo();
+                acfg.showChatOverlay = !acfg.showChatOverlay;
+                ControlCraftClient.getConfigManager().save();
+                this.init();
+            }).bounds(rColX + 12 + (rColW - 20) / 2, pBotY, (rColW - 20) / 2, 18).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Import Theme (Clipboard)"), btn -> {
-            String json = Minecraft.getInstance().keyboardHandler.getClipboard();
-            Minecraft.getInstance().gui.setScreen(new ConfirmDialogScreen(this, "Import Theme?",
-                    "Apply theme settings from clipboard?", () -> {
-                if (ControlCraftClient.getConfigManager().importThemeJson(json)) {
-                    ControlCraftClient.getNotificationManager().showSuccess("THEME IMPORTED", "Applied shared theme.");
-                    this.init();
-                } else {
-                    ControlCraftClient.getNotificationManager().showError("Invalid theme JSON in clipboard.");
-                }
-            }));
-        }).bounds(contentX + colW + 10, y + 82, colW, 20).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Share JSON"), btn -> {
+                Minecraft.getInstance().keyboardHandler.setClipboard(ControlCraftClient.getConfigManager().exportThemeJson());
+                ControlCraftClient.getNotificationManager().showSuccess("THEME COPIED", "Theme JSON copied to clipboard.");
+            }).bounds(rColX + 8, pBotY + 22, (rColW - 20) / 2, 18).build());
 
-        IconPackManager.IconPack activePack = IconPackManager.getActivePack();
-        this.addRenderableWidget(Button.builder(Component.literal("Icon Pack: " + activePack.displayName), btn -> {
-            IconPackManager.IconPack[] packs = IconPackManager.IconPack.values();
-            IconPackManager.IconPack next = packs[(activePack.ordinal() + 1) % packs.length];
-            ControlCraftClient.getConfigManager().getConfig().profileStudio.iconPack = next.folder;
-            ControlCraftClient.getConfigManager().save();
-            ControlCraftClient.getNotificationManager().showSuccess("ICON PACK", "Switched to " + next.displayName);
-            this.init();
-        }).bounds(contentX, y + 108, colW, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("Restore Default Icons"), btn -> {
-            ControlCraftClient.getConfigManager().getConfig().profileStudio.iconPack = "default";
-            ControlCraftClient.getConfigManager().save();
-            ControlCraftClient.getNotificationManager().showInfo("Restored ControlCraft Classic icons.");
-            this.init();
-        }).bounds(contentX + colW + 10, y + 108, colW, 20).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Import JSON"), btn -> {
+                String json = Minecraft.getInstance().keyboardHandler.getClipboard();
+                Minecraft.getInstance().gui.setScreen(new ConfirmDialogScreen(this, "Import Theme?",
+                        "Apply theme settings from clipboard?", () -> {
+                    if (ControlCraftClient.getConfigManager().importThemeJson(json)) {
+                        ControlCraftClient.getNotificationManager().showSuccess("THEME IMPORTED", "Applied shared theme.");
+                        this.init();
+                    } else {
+                        ControlCraftClient.getNotificationManager().showError("Invalid theme JSON in clipboard.");
+                    }
+                }));
+            }).bounds(rColX + 12 + (rColW - 20) / 2, pBotY + 22, (rColW - 20) / 2, 18).build());
+        }
     }
 
     private void initEnhancementsWidgets() {
@@ -941,10 +1056,12 @@ public class ControlDashboardScreen extends Screen {
             boolean isSel = (sec == activeSection);
             boolean isHov = UiRenderer.isInside(mouseX, mouseY, 2, sy, sidebarW - 6, btnH);
             boolean isAct = (sec == Section.ENHANCEMENTS && EnhancementRegistry.countEnabled() > 0)
-                    || (sec == Section.HUD && cfg.hud.enabled && !cfg.hud.globalWidgetsHidden)
-                    || (sec == Section.SMART && cfg.smart.smartSuggestionsEnabled);
+                    || (sec == Section.HUD && cfg.hud.enabled && !cfg.hud.globalWidgetsHidden);
             if (isSel) {
+                g.fill(2, sy, sidebarW - 3, sy + btnH, ControlTheme.withAlpha(accent, 0.14f));
                 g.fill(2, sy, 5, sy + btnH, accent);
+            } else if (isHov) {
+                g.fill(2, sy, sidebarW - 3, sy + btnH, ControlTheme.withAlpha(0xFFFFFFFF, 0.05f));
             }
             if (!sidebarCollapsed && this.width >= 560) {
                 IconPackManager.drawCategoryIcon(g, sec.iconKey, 8, sy + (btnH - 16) / 2, isHov, isSel, isAct, false, accent);
@@ -1011,12 +1128,18 @@ public class ControlDashboardScreen extends Screen {
         switch (activeSection) {
             case OVERVIEW -> {
                 int cardW = (contentW - 18) / 4;
-                drawStatCard(g, contentX, contentY + 32, cardW, "Active Profile", cfg.activeProfile, accent);
+                UiRenderer.drawStatCard(g, this.font, contentX, contentY + 32, cardW, 50,
+                        "Active Profile", cfg.activeProfile, "Keybinds: " + cfg.activeKeybindProfile, accent);
                 String activeKitName = ControlCraftClient.getKitManager().getKit(cfg.kitSwitching.lastUsedKitId).map(k -> k.name).orElse("None");
-                drawStatCard(g, contentX + cardW + 6, contentY + 32, cardW, "Active Kit", activeKitName, ControlTheme.ACCENT_EMERALD);
+                int totalKits = ControlCraftClient.getKitManager().getAllKitsOrdered().size();
+                UiRenderer.drawStatCard(g, this.font, contentX + cardW + 6, contentY + 32, cardW, 50,
+                        "Active Kit", activeKitName, totalKits + " saved kits", ControlTheme.ACCENT_EMERALD);
                 int confs = cachedConflicts.size();
-                drawStatCard(g, contentX + (cardW + 6) * 2, contentY + 32, cardW, "Shared Keys", confs + " Conflicts", confs > 0 ? ControlTheme.WARNING : ControlTheme.SUCCESS);
-                drawStatCard(g, contentX + (cardW + 6) * 3, contentY + 32, cardW, "HUD & Smart", (cfg.hud.enabled ? "HUD ON" : "HUD OFF"), ControlTheme.ACCENT_PURPLE);
+                UiRenderer.drawStatCard(g, this.font, contentX + (cardW + 6) * 2, contentY + 32, cardW, 50,
+                        "Key Conflicts", confs + " Shared", confs > 0 ? "Review in Keybinds" : "All clean", confs > 0 ? ControlTheme.WARNING : ControlTheme.SUCCESS);
+                int enhOn = EnhancementRegistry.countEnabled();
+                UiRenderer.drawStatCard(g, this.font, contentX + (cardW + 6) * 3, contentY + 32, cardW, 50,
+                        "Enhancements", enhOn + " Active", (cfg.hud.enabled && !cfg.hud.globalWidgetsHidden ? "HUD ON" : "HUD Hidden"), ControlTheme.ACCENT_VIOLET);
 
                 // Recent Activity panel
                 int actTop = contentY + 146;
@@ -1040,37 +1163,67 @@ public class ControlDashboardScreen extends Screen {
                 int listBottom = contentY + contentH - 28;
                 int rowH = 30;
                 int visible = Math.max(1, (listBottom - listTop) / rowH);
+                boolean splitPreview = !showTemplatesView && contentW >= 460;
+                int listW = splitPreview ? (contentW - 196) : contentW;
                 List<Kit> items = showTemplatesView ? ControlCraftClient.getKitManager().getAllTemplatesOrdered() : getFilteredKits();
                 if (items.isEmpty()) {
                     UiRenderer.drawEmptyState(g, this.font, Items.CHEST, "No Kits Found", "Click '+ New Kit' or 'Starter' to begin.",
-                            contentX + contentW / 2, (listTop + listBottom) / 2, accent);
+                            contentX + listW / 2, (listTop + listBottom) / 2, accent);
                 } else {
                     for (int i = 0; i < visible && (i + scrollOffset) < items.size(); i++) {
                         Kit k = items.get(i + scrollOffset);
                         int ry = listTop + i * rowH;
+                        boolean isSel = splitPreview && k.id.equals(selectedPreviewKitId);
                         int catColor = ControlCraftClient.getKitManager().getCategoryColor(k.category, k.categoryColor != 0 ? k.categoryColor : accent);
-                        UiRenderer.drawCard(g, contentX, ry, contentW - 8, rowH - 2, false, false, catColor);
+                        UiRenderer.drawCard(g, contentX, ry, listW - 8, rowH - 2, false, isSel, catColor);
                         ItemStack icon = resolveCachedItemIcon(k.iconItemId);
                         g.item(icon, contentX + 8, ry + 6);
-                        g.text(this.font, Component.literal(k.name), contentX + 30, ry + 5, ControlTheme.TEXT_PRIMARY, false);
-                        String meta = k.category + " • " + k.getTotalItemEntries() + " items" + (k.notes != null && !k.notes.isBlank() ? " • " + k.notes : "");
-                        g.text(this.font, Component.literal(font.plainSubstrByWidth(meta, contentW - 270)),
+                        int maxNameW = Math.max(60, listW - (splitPreview ? 160 : 270));
+                        g.text(this.font, Component.literal(font.plainSubstrByWidth(k.name, maxNameW)), contentX + 30, ry + 5, ControlTheme.TEXT_PRIMARY, false);
+                        String meta = k.category + " • " + k.getTotalItemEntries() + " items";
+                        g.text(this.font, Component.literal(font.plainSubstrByWidth(meta, maxNameW)),
                                 contentX + 30, ry + 16, catColor, false);
                     }
-                    UiRenderer.drawScrollbar(g, contentX + contentW - 5, listTop, listBottom - listTop, scrollOffset, visible, items.size(), accent);
+                    UiRenderer.drawScrollbar(g, contentX + listW - 5, listTop, listBottom - listTop, scrollOffset, visible, items.size(), accent);
                 }
-            }
-            case ENCHANTMENTS -> {
-                int profY = contentY + 178;
-                List<ModConfig.EnchantmentProfile> profs = cfg.enchantments.customProfiles;
-                g.text(this.font, Component.literal("Saved Enchantment Profiles (" + profs.size() + ")"), contentX, profY - 14, accent, false);
-                for (int i = 0; i < Math.min(4, profs.size()); i++) {
-                    ModConfig.EnchantmentProfile p = profs.get(i);
-                    int ry = profY + i * 24;
-                    if (ry + 22 > contentY + contentH) break;
-                    UiRenderer.drawCard(g, contentX, ry, contentW - 104, 20, false, false, accent);
-                    g.text(this.font, Component.literal(p.name + " (" + p.enchantments.size() + " enchantments)"),
-                            contentX + 8, ry + 6, ControlTheme.TEXT_PRIMARY, false);
+                if (splitPreview) {
+                    int px = contentX + contentW - 186;
+                    int pw = 186;
+                    int ph = listBottom - listTop;
+                    UiRenderer.drawBeveledPanel(g, px, listTop, pw, ph, ControlTheme.bgPanel(), ControlTheme.borderSubtle());
+                    g.text(this.font, Component.literal("Loadout Preview"), px + 8, listTop + 8, accent, false);
+                    if (selectedPreviewKitId != null) {
+                        ControlCraftClient.getKitManager().getKit(selectedPreviewKitId).ifPresent(sel -> {
+                            int catColor = ControlCraftClient.getKitManager().getCategoryColor(sel.category, sel.categoryColor != 0 ? sel.categoryColor : accent);
+                            g.item(resolveCachedItemIcon(sel.iconItemId), px + 8, listTop + 24);
+                            g.text(this.font, Component.literal(font.plainSubstrByWidth(sel.name, pw - 38)), px + 28, listTop + 24, ControlTheme.TEXT_PRIMARY, false);
+                            g.text(this.font, Component.literal(sel.category + " • " + sel.getTotalItemEntries() + " items"), px + 28, listTop + 35, catColor, false);
+                            if (sel.notes != null && !sel.notes.isBlank()) {
+                                g.text(this.font, Component.literal(font.plainSubstrByWidth(sel.notes, pw - 16)), px + 8, listTop + 50, ControlTheme.TEXT_MUTED, false);
+                            }
+                            // 5x2 mini loadout grid
+                            int gx = px + 8;
+                            int gy = listTop + 66;
+                            int slotSz = 20;
+                            int shown = 0;
+                            for (KitItemEntry entry : sel.hotbar) {
+                                if (shown >= 10) break;
+                                int sx = gx + (shown % 5) * (slotSz + 4);
+                                int sy = gy + (shown / 5) * (slotSz + 4);
+                                UiRenderer.drawVanillaSlot(g, sx, sy, slotSz, false, false, accent);
+                                g.item(resolveCachedItemIcon(entry.itemId), sx + 2, sy + 2);
+                                shown++;
+                            }
+                            while (shown < 10) {
+                                int sx = gx + (shown % 5) * (slotSz + 4);
+                                int sy = gy + (shown / 5) * (slotSz + 4);
+                                UiRenderer.drawVanillaSlot(g, sx, sy, slotSz, false, false, accent);
+                                shown++;
+                            }
+                        });
+                    } else {
+                        g.text(this.font, Component.literal("Select a kit to preview"), px + 8, listTop + 28, ControlTheme.TEXT_MUTED, false);
+                    }
                 }
             }
             case KEYBINDS -> {
@@ -1093,18 +1246,6 @@ public class ControlDashboardScreen extends Screen {
                     UiRenderer.drawScrollbar(g, contentX + contentW - 5, listTop, contentY + contentH - listTop, scrollOffset, visible, list.size(), accent);
                 }
             }
-            case SMART -> {
-                int listY = contentY + 144;
-                var rules = cfg.smart.autoSwitchRules;
-                g.text(this.font, Component.literal("Priority Auto-Switch Rules (" + rules.size() + ")"), contentX, listY - 14, accent, false);
-                for (int i = 0; i < Math.min(3, rules.size()); i++) {
-                    var r = rules.get(i);
-                    int ry = listY + i * 24;
-                    UiRenderer.drawCard(g, contentX, ry, contentW - 100, 20, false, r.enabled, accent);
-                    g.text(this.font, Component.literal("P" + r.priority + " • " + r.name + " [" + r.condition + " -> " + r.targetId + "]"),
-                            contentX + 8, ry + 6, ControlTheme.TEXT_PRIMARY, false);
-                }
-            }
             case PROFILES -> {
                 List<String> profiles = ControlCraftClient.getConfigManager().listProfiles();
                 int py = contentY + 112;
@@ -1121,12 +1262,12 @@ public class ControlDashboardScreen extends Screen {
                 UiRenderer.drawBeveledPanel(g, contentX, boxY, contentW, contentH - 58, ControlTheme.bgPanel(), ControlTheme.borderSubtle());
                 if (toolSubTab == ToolSubTab.CHANGELOG) {
                     String[] lines = {
-                            "ControlCraft v4.0 — Major Feature & Organization Upgrade",
+                            "ControlCraft v5.0 — Clean 8-Tab Redesign & Studio UI",
                             "• Vanilla Pause Menu preserved + clickable top-right ControlCraft Logo",
-                            "• Complete Enchantment & Item Editor (live 26.2 registry, Lunge, compatibility, profiles)",
+                            "• Clean 8-Tab Navigation (Enchantments & AI tabs removed)",
                             "• Dual-Mode Key Sequences (Manual + Automatic non-blocking tick scheduler, loops, conditions)",
                             "• Custom HUD Editor, Active Kit HUD, Sequence Progress HUD & Quick Kit Wheel",
-                            "• Smart Suggestions, Kit Reminders, Auto Profile Switching & One-Click Setups",
+                            "• 2-Column Enhancements Grid (20 Fair-Play Categories, All OFF by default)",
                             "• Kit Clone, Visual Comparison Diff, Randomizer, Notes & Category Colors"
                     };
                     for (int i = 0; i < lines.length; i++) {
@@ -1150,7 +1291,7 @@ public class ControlDashboardScreen extends Screen {
                 } else if (toolSubTab == ToolSubTab.DIAGNOSTICS) {
                     int ty = boxY + 38;
                     if (lastTestReport == null) {
-                        g.text(this.font, Component.literal("Click 'Run Self-Tests' above to verify Profile Studio, Icon Packs, Kits, Enchantments, AI & Config."),
+                        g.text(this.font, Component.literal("Click 'Run Self-Tests' above to verify Profile Studio, Icon Packs, Kits, Enhancements, Keybinds & Config."),
                                 contentX + 10, ty, ControlTheme.TEXT_SECONDARY, false);
                     } else {
                         String summary = "Self-Test Results: " + lastTestReport.passed() + " passed, " + lastTestReport.failed() + " failed";
@@ -1185,21 +1326,114 @@ public class ControlDashboardScreen extends Screen {
                 }
             }
             case APPEARANCE -> {
-                int boxY = contentY + 162;
-                UiRenderer.drawBeveledPanel(g, contentX, boxY, contentW, Math.max(64, contentH - 166), ControlTheme.bgPanel(), ControlTheme.borderSubtle());
-                IconPackManager.IconPack pack = IconPackManager.getActivePack();
-                g.text(this.font, Component.literal("Icon Pack Preview (" + pack.displayName + ") — Normal, Hover, Selected & Active States:"),
-                        contentX + 10, boxY + 8, accent, false);
-                int ix = contentX + 12;
-                int iy = boxY + 28;
-                for (int i = 0; i < IconPackManager.CATEGORIES.size(); i++) {
-                    String cat = IconPackManager.CATEGORIES.get(i);
-                    IconPackManager.drawCategoryIcon(g, cat, ix, iy, pack, i == 1, i == 2, i == 3, i == 4, accent);
-                    ix += 24;
-                    if (ix + 20 > contentX + contentW - 10) {
-                        ix = contentX + 12;
-                        iy += 24;
+                ModConfig.AppearanceConfig acfg = cfg.appearance;
+                int leftW = contentW >= 460 ? (int) (contentW * 0.56) : contentW;
+                int y = contentY + 42;
+
+                // Section 1: Theme Presets
+                g.text(this.font, Component.literal("Theme Presets"), contentX, y - 12, ControlTheme.TEXT_PRIMARY, false);
+                int tCardW = (leftW - 8) / 2;
+                int tCardH = 30;
+                int[] themeDotColors = {0xFF00E5FF, 0xFF8B5CF6, 0xFF94A3B8, 0xFFF97316};
+                for (int i = 0; i < ControlTheme.STUDIO_THEMES.length; i++) {
+                    ModConfig.ThemePreset preset = ControlTheme.STUDIO_THEMES[i];
+                    int cx = contentX + (i % 2) * (tCardW + 8);
+                    int cy = y + (i / 2) * (tCardH + 6);
+                    boolean active = acfg.themePreset == preset;
+                    UiRenderer.drawCard(g, cx, cy, tCardW, tCardH, false, active, accent);
+                    g.fill(cx + 6, cy + 7, cx + 18, cy + 19, themeDotColors[i]);
+                    g.fill(cx + 9, cy + 10, cx + 15, cy + 16, ControlTheme.withAlpha(0xFFFFFFFF, 0.25f));
+                }
+
+                // Section 2: Accent Colors
+                int swY = y + 92;
+                g.text(this.font, Component.literal("Accent Colors"), contentX, swY - 12, ControlTheme.TEXT_PRIMARY, false);
+                int swW = Math.max(36, (leftW - 25) / 6);
+                for (int i = 0; i < ControlTheme.ACCENT_NAMES.length; i++) {
+                    String name = ControlTheme.ACCENT_NAMES[i];
+                    int swCol = ControlTheme.getAccent(name);
+                    int sx = contentX + i * (swW + 5);
+                    boolean active = name.equalsIgnoreCase(acfg.accentPreset)
+                            || ("VIOLET".equals(name) && "PURPLE".equalsIgnoreCase(acfg.accentPreset));
+                    int dotSz = 16;
+                    int dx = sx + (swW - dotSz) / 2;
+                    if (active) {
+                        g.fill(dx - 2, swY - 2, dx + dotSz + 2, swY + dotSz + 2, 0xFFFFFFFF);
                     }
+                    g.fill(dx, swY, dx + dotSz, swY + dotSz, swCol);
+                    g.centeredText(this.font, Component.literal(ControlTheme.getAccentHex(name)), sx + swW / 2, swY + 39, ControlTheme.TEXT_MUTED);
+                }
+
+                // Section 3: Icon Pack Preview (Classic, Cyber Neon, Molten Forge)
+                int ipY = swY + 62;
+                g.text(this.font, Component.literal("Icon Pack Preview"), contentX, ipY - 12, ControlTheme.TEXT_PRIMARY, false);
+                IconPackManager.IconPack[] packs = IconPackManager.IconPack.values();
+                int ipW = Math.max(66, (leftW - 12) / 3);
+                String[] previewCats = {"dashboard", "kits", "keybinds", "enhancements"};
+                for (int i = 0; i < packs.length; i++) {
+                    IconPackManager.IconPack p = packs[i];
+                    int px = contentX + i * (ipW + 6);
+                    boolean active = IconPackManager.getActivePack() == p;
+                    UiRenderer.drawCard(g, px, ipY, ipW, 56, false, active, accent);
+                    int startIx = px + Math.max(4, (ipW - (previewCats.length * 18)) / 2);
+                    for (int k = 0; k < previewCats.length; k++) {
+                        IconPackManager.drawCategoryIcon(g, previewCats[k], startIx + k * 18, ipY + 10, p, false, active, false, false, accent);
+                    }
+                }
+
+                // Right Column: Live Profile Preview Card
+                if (contentW >= 460) {
+                    int rColX = contentX + leftW + 12;
+                    int rColW = contentW - leftW - 12;
+                    int pTop = contentY + 30;
+                    int pH = contentH - 34;
+                    UiRenderer.drawBeveledPanel(g, rColX, pTop, rColW, pH, ControlTheme.bgPanel(), ControlTheme.borderSubtle());
+                    g.text(this.font, Component.literal("Live Profile Preview"), rColX + 10, pTop + 8, ControlTheme.TEXT_PRIMARY, false);
+                    UiRenderer.drawBadge(g, this.font, "Studio Sandbox", rColX + rColW - 86, pTop + 6,
+                            ControlTheme.withAlpha(accent, 0.16f), accent);
+
+                    // Miniature HUD preview box
+                    int hx = rColX + 10;
+                    int hy = pTop + 26;
+                    int hw = rColW - 20;
+                    int hh = Math.max(76, pH - 84);
+                    UiRenderer.drawBeveledPanel(g, hx, hy, hw, hh, ControlTheme.bgMain(), accent);
+
+                    // Hearts & armor bar mockup
+                    for (int i = 0; i < 8; i++) {
+                        g.fill(hx + 8 + i * 7, hy + 8, hx + 13 + i * 7, hy + 13, 0xFF94A3B8);
+                        g.fill(hx + 8 + i * 7, hy + 15, hx + 13 + i * 7, hy + 20, 0xFFEF4444);
+                    }
+                    // XYZ / FPS / Ping
+                    g.text(this.font, Component.literal("XYZ: -142, 64, 256"), hx + 8, hy + 28, ControlTheme.TEXT_PRIMARY, false);
+                    g.text(this.font, Component.literal("320 FPS  •  24 ms"), hx + 8, hy + 40, accent, false);
+
+                    // Mini Keystrokes box on right inside preview
+                    if (hw >= 180) {
+                        int kx = hx + hw - 58;
+                        int ky = hy + 8;
+                        UiRenderer.drawPanel(g, kx + 16, ky, 15, 14, ControlTheme.bgCard(), ControlTheme.borderSubtle());
+                        g.text(this.font, Component.literal("W"), kx + 21, ky + 3, ControlTheme.TEXT_PRIMARY, false);
+                        UiRenderer.drawPanel(g, kx, ky + 16, 15, 14, ControlTheme.bgCard(), ControlTheme.borderSubtle());
+                        g.text(this.font, Component.literal("A"), kx + 5, ky + 19, ControlTheme.TEXT_PRIMARY, false);
+                        UiRenderer.drawPanel(g, kx + 16, ky + 16, 15, 14, ControlTheme.bgCard(), ControlTheme.borderSubtle());
+                        g.text(this.font, Component.literal("S"), kx + 21, ky + 19, ControlTheme.TEXT_PRIMARY, false);
+                        UiRenderer.drawPanel(g, kx + 32, ky + 16, 15, 14, ControlTheme.bgCard(), ControlTheme.borderSubtle());
+                        g.text(this.font, Component.literal("D"), kx + 37, ky + 19, ControlTheme.TEXT_PRIMARY, false);
+                    }
+
+                    // Mini toggle pills & effect badges
+                    if (hh >= 96) {
+                        UiRenderer.drawBadge(g, this.font, "Speed II", hx + 8, hy + 56, ControlTheme.withAlpha(accent, 0.22f), accent);
+                        UiRenderer.drawBadge(g, this.font, "Haste I", hx + 64, hy + 56, ControlTheme.withAlpha(ControlTheme.ACCENT_AMBER, 0.22f), ControlTheme.ACCENT_AMBER);
+                        UiRenderer.drawTogglePill(g, this.font, hx + hw - 48, hy + 56, 40, 14, true, accent);
+                    }
+                    if (acfg.showChatOverlay && hh >= 112) {
+                        g.fill(hx + 6, hy + hh - 20, hx + hw - 6, hy + hh - 5, ControlTheme.withAlpha(0xFF000000, 0.5f));
+                        g.text(this.font, Component.literal("[ControlCraft] Theme applied"), hx + 10, hy + hh - 16, ControlTheme.TEXT_SECONDARY, false);
+                    }
+                    g.text(this.font, Component.literal("Env: Game HUD  •  Scale: " + acfg.previewScale + "%"),
+                            rColX + 10, pTop + pH - 58, ControlTheme.TEXT_MUTED, false);
                 }
             }
             default -> {}

@@ -6,12 +6,15 @@ import dev.controlcraft.config.ModConfig;
 public final class ControlTheme {
     private ControlTheme() {}
 
-    public static final int ACCENT_CYAN = 0xFF00D4FF;
-    public static final int ACCENT_PURPLE = 0xFF9D6BFF;
-    public static final int ACCENT_EMERALD = 0xFF22C55E;
+    public static final int ACCENT_CYAN = 0xFF00E5FF;
+    public static final int ACCENT_EMERALD = 0xFF10B981;
+    public static final int ACCENT_VIOLET = 0xFF8B5CF6;
+    public static final int ACCENT_PURPLE = 0xFF8B5CF6;
     public static final int ACCENT_AMBER = 0xFFF59E0B;
+    public static final int ACCENT_ROSE = 0xFFF43F5E;
+    public static final int ACCENT_ICE_BLUE = 0xFF38BDF8;
 
-    public static final int SUCCESS = 0xFF22C55E;
+    public static final int SUCCESS = 0xFF10B981;
     public static final int WARNING = 0xFFF59E0B;
     public static final int ERROR = 0xFFEF4444;
 
@@ -20,16 +23,24 @@ public final class ControlTheme {
     public static final int TEXT_MUTED = 0xFF64748B;
     public static final int TEXT_DISABLED = 0xFF475569;
 
-    // Backwards-compatible static palette constants (used as defaults when config is not yet loaded)
-    public static final int BG_MAIN = 0xFF10131A;
-    public static final int BG_SIDEBAR = 0xFF141821;
-    public static final int BG_TOPBAR = 0xFF171C27;
-    public static final int BG_PANEL = 0xFF1C222F;
-    public static final int BG_CARD = 0xFF222938;
-    public static final int BG_CARD_HOVER = 0xFF2A3346;
-    public static final int BG_INPUT = 0xFF12161F;
-    public static final int BORDER_SUBTLE = 0xFF333D52;
-    public static final int BORDER_FOCUS = 0xFF4E5D78;
+    // Backwards-compatible static palette constants
+    public static final int BG_MAIN = 0xFF0B111B;
+    public static final int BG_SIDEBAR = 0xFF101826;
+    public static final int BG_TOPBAR = 0xFF0E1522;
+    public static final int BG_PANEL = 0xFF141E2E;
+    public static final int BG_CARD = 0xFF1B2638;
+    public static final int BG_CARD_HOVER = 0xFF23324A;
+    public static final int BG_INPUT = 0xFF0D1420;
+    public static final int BORDER_SUBTLE = 0xFF27364E;
+    public static final int BORDER_FOCUS = 0xFF3C5275;
+
+    public static final String[] ACCENT_NAMES = {"CYAN", "EMERALD", "VIOLET", "AMBER", "ROSE", "ICE_BLUE"};
+    public static final ModConfig.ThemePreset[] STUDIO_THEMES = {
+            ModConfig.ThemePreset.MIDNIGHT_GLASS,
+            ModConfig.ThemePreset.OBSIDIAN_DARK,
+            ModConfig.ThemePreset.ARCTIC_SLATE,
+            ModConfig.ThemePreset.EMBER_FORGE
+    };
 
     public static ModConfig.AppearanceConfig appearance() {
         if (ControlCraftClient.getConfigManager() == null) return new ModConfig.AppearanceConfig();
@@ -37,18 +48,25 @@ public final class ControlTheme {
     }
 
     public static int bgMain() {
-        int base = switch (appearance().themePreset) {
+        return switch (appearance().themePreset) {
+            case MIDNIGHT_GLASS -> 0xFF0B111B;
+            case OBSIDIAN_DARK -> 0xFF090B10;
+            case ARCTIC_SLATE -> 0xFF161F2B;
+            case EMBER_FORGE -> 0xFF140D0B;
             case DEEP_CHARCOAL -> 0xFF0D0F14;
             case MIDNIGHT_BLUE -> 0xFF0B111E;
             case OCEAN_SLATE -> 0xFF0D171C;
             case PURPLE_DUSK -> 0xFF130F1D;
             default -> 0xFF13151B; // VANILLA_DARK
         };
-        return base;
     }
 
     public static int bgSidebar() {
         int base = switch (appearance().themePreset) {
+            case MIDNIGHT_GLASS -> 0xFF101826;
+            case OBSIDIAN_DARK -> 0xFF0D1017;
+            case ARCTIC_SLATE -> 0xFF1E2938;
+            case EMBER_FORGE -> 0xFF1B120F;
             case DEEP_CHARCOAL -> 0xFF12151C;
             case MIDNIGHT_BLUE -> 0xFF101829;
             case OCEAN_SLATE -> 0xFF122026;
@@ -64,6 +82,10 @@ public final class ControlTheme {
 
     public static int bgPanel() {
         int base = switch (appearance().themePreset) {
+            case MIDNIGHT_GLASS -> 0xFF141E2E;
+            case OBSIDIAN_DARK -> 0xFF11151E;
+            case ARCTIC_SLATE -> 0xFF233042;
+            case EMBER_FORGE -> 0xFF211612;
             case DEEP_CHARCOAL -> 0xFF171B24;
             case MIDNIGHT_BLUE -> 0xFF151F33;
             case OCEAN_SLATE -> 0xFF17272E;
@@ -75,13 +97,17 @@ public final class ControlTheme {
 
     public static int bgCard() {
         int base = switch (appearance().themePreset) {
+            case MIDNIGHT_GLASS -> 0xFF1B2638;
+            case OBSIDIAN_DARK -> 0xFF171C28;
+            case ARCTIC_SLATE -> 0xFF2B3A4F;
+            case EMBER_FORGE -> 0xFF2A1C16;
             case DEEP_CHARCOAL -> 0xFF1D222D;
             case MIDNIGHT_BLUE -> 0xFF1B2740;
             case OCEAN_SLATE -> 0xFF1D3038;
             case PURPLE_DUSK -> 0xFF27203B;
             default -> 0xFF262B38;
         };
-        return withAlpha(base, Math.min(1.0f, appearance().panelOpacity + 0.03f));
+        return withAlpha(base, Math.min(1.0f, appearance().panelOpacity + 0.02f));
     }
 
     public static int bgCardHover() {
@@ -89,11 +115,15 @@ public final class ControlTheme {
     }
 
     public static int bgSlot() {
-        return 0xFF12151C;
+        return 0xFF0E1420;
     }
 
     public static int borderSubtle() {
         int base = switch (appearance().themePreset) {
+            case MIDNIGHT_GLASS -> 0xFF27364E;
+            case OBSIDIAN_DARK -> 0xFF232938;
+            case ARCTIC_SLATE -> 0xFF3E516B;
+            case EMBER_FORGE -> 0xFF472F24;
             case MIDNIGHT_BLUE -> 0xFF2B3B5E;
             case OCEAN_SLATE -> 0xFF2A4550;
             case PURPLE_DUSK -> 0xFF3E3259;
@@ -107,7 +137,7 @@ public final class ControlTheme {
     }
 
     public static int borderFocus() {
-        return lerpColor(borderSubtle(), 0xFFFFFFFF, 0.22f);
+        return lerpColor(borderSubtle(), getAccent(), 0.35f);
     }
 
     public static int getAccent() {
@@ -115,16 +145,36 @@ public final class ControlTheme {
     }
 
     public static int getAccent(String preset) {
-        if ("PURPLE".equalsIgnoreCase(preset)) return ACCENT_PURPLE;
         if ("EMERALD".equalsIgnoreCase(preset)) return ACCENT_EMERALD;
+        if ("VIOLET".equalsIgnoreCase(preset) || "PURPLE".equalsIgnoreCase(preset)) return ACCENT_VIOLET;
         if ("AMBER".equalsIgnoreCase(preset)) return ACCENT_AMBER;
+        if ("ROSE".equalsIgnoreCase(preset)) return ACCENT_ROSE;
+        if ("ICE_BLUE".equalsIgnoreCase(preset)) return ACCENT_ICE_BLUE;
         return ACCENT_CYAN;
+    }
+
+    public static String getAccentHex(String preset) {
+        if ("EMERALD".equalsIgnoreCase(preset)) return "#10B981";
+        if ("VIOLET".equalsIgnoreCase(preset) || "PURPLE".equalsIgnoreCase(preset)) return "#8B5CF6";
+        if ("AMBER".equalsIgnoreCase(preset)) return "#F59E0B";
+        if ("ROSE".equalsIgnoreCase(preset)) return "#F43F5E";
+        if ("ICE_BLUE".equalsIgnoreCase(preset)) return "#38BDF8";
+        return "#00E5FF";
+    }
+
+    public static String getAccentDisplayName(String preset) {
+        if ("EMERALD".equalsIgnoreCase(preset)) return "Emerald";
+        if ("VIOLET".equalsIgnoreCase(preset) || "PURPLE".equalsIgnoreCase(preset)) return "Violet";
+        if ("AMBER".equalsIgnoreCase(preset)) return "Amber";
+        if ("ROSE".equalsIgnoreCase(preset)) return "Rose";
+        if ("ICE_BLUE".equalsIgnoreCase(preset)) return "Ice Blue";
+        return "Cyan";
     }
 
     public static int getSecondaryAccent() {
         String p = appearance().accentPreset;
-        if ("PURPLE".equalsIgnoreCase(p)) return ACCENT_CYAN;
-        return ACCENT_PURPLE;
+        if ("VIOLET".equalsIgnoreCase(p) || "PURPLE".equalsIgnoreCase(p)) return ACCENT_CYAN;
+        return ACCENT_VIOLET;
     }
 
     public static boolean animationsEnabled() {

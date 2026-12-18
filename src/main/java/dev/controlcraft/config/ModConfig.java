@@ -241,6 +241,10 @@ public class ModConfig {
     }
 
     public enum ThemePreset {
+        MIDNIGHT_GLASS("Midnight Glass"),
+        OBSIDIAN_DARK("Obsidian Dark"),
+        ARCTIC_SLATE("Arctic Slate"),
+        EMBER_FORGE("Ember Forge"),
         VANILLA_DARK("Vanilla Dark"),
         DEEP_CHARCOAL("Deep Charcoal"),
         MIDNIGHT_BLUE("Midnight Blue"),
@@ -273,8 +277,8 @@ public class ModConfig {
     }
 
     public static class AppearanceConfig {
-        public ThemePreset themePreset = ThemePreset.VANILLA_DARK;
-        public String accentPreset = "CYAN"; // CYAN, PURPLE, EMERALD, AMBER
+        public ThemePreset themePreset = ThemePreset.MIDNIGHT_GLASS;
+        public String accentPreset = "CYAN"; // CYAN, EMERALD, VIOLET, AMBER, ROSE, ICE_BLUE
         public DensityMode density = DensityMode.NORMAL;
         public AnimationMode animationMode = AnimationMode.ENABLED;
         public boolean reduceAnimations = false;
@@ -288,8 +292,12 @@ public class ModConfig {
         public String customBackgroundPath = "";
         public float backgroundOpacity = 0.35f;
         public String animatedThemeEffect = "PULSE"; // NONE, PULSE, SHIMMER, SCANLINE
-        public int sidebarWidth = 148;
+        public int sidebarWidth = 156;
         public boolean compactCards = false;
+
+        // V5: Appearance & Themes Live Preview Settings
+        public int previewScale = 100; // 75, 100
+        public boolean showChatOverlay = false;
     }
 
     public static class GeneralConfig {
