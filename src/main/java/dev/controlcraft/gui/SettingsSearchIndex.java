@@ -47,6 +47,7 @@ public class SettingsSearchIndex {
             new SearchEntry("Create / Edit / Clone / Compare Kits", "Manage kits, live loadout preview, favorites filter, randomizer & notes", Section.KIT_MANAGER, "Kits"),
             new SearchEntry("Kit Switching Mode & Quick Overlay", "Last Used, Cycle, Next, Previous, Specific Kit & hotkeys", Section.KIT_MANAGER, "Kits"),
             new SearchEntry("Keybind Profiles (Copy Default)", "Independent unlimited Keybind Profiles, duplicate, export, import & restore", Section.KEYBINDS, "Keybinds"),
+            new SearchEntry("Item Hotkeys (Search Any Item)", "Search live item registry & bind keys to select hotbar items (fair-play only)", Section.KEYBINDS, "Items"),
             new SearchEntry("Multiple Keys for One Action", "Assign extra keyboard/mouse inputs to any action (1:1 manual forwarding)", Section.KEYBINDS, "Keybinds"),
             new SearchEntry("Conflict Detection & Cleanup Preview", "Preview moving duplicate keybinds to Unassigned with confirmation & undo", Section.KEYBINDS, "Keybinds"),
             new SearchEntry("Key Sequence Arbitrary Delays", "Custom numeric millisecond delays (e.g. 125ms, 250ms, 500ms, 1000ms)", Section.KEYBINDS, "Timing"),

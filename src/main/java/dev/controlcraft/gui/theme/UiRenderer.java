@@ -69,17 +69,23 @@ public final class UiRenderer {
         int border;
         int textColor;
         if (primary) {
-            bg = hovered ? ControlTheme.lerpColor(accent, 0xFFFFFFFF, 0.12f) : ControlTheme.withAlpha(accent, 0.24f);
+            // Soft outer glow halo around primary action buttons
+            int glow = ControlTheme.withAlpha(accent, hovered ? 0.28f : 0.14f);
+            g.fill(x - 1, y - 1, x + w + 1, y + h + 1, glow);
+            bg = hovered ? ControlTheme.lerpColor(accent, 0xFFFFFFFF, 0.14f) : ControlTheme.withAlpha(accent, 0.28f);
             border = accent;
-            textColor = hovered ? 0xFF07131A : ControlTheme.TEXT_PRIMARY;
+            textColor = hovered ? 0xFF06131A : ControlTheme.TEXT_PRIMARY;
         } else {
-            bg = hovered ? ControlTheme.bgCardHover() : ControlTheme.withAlpha(ControlTheme.bgCard(), 0.92f);
+            if (hovered) {
+                g.fill(x - 1, y - 1, x + w + 1, y + h + 1, ControlTheme.withAlpha(accent, 0.10f));
+            }
+            bg = hovered ? ControlTheme.bgCardHover() : ControlTheme.withAlpha(ControlTheme.bgCard(), 0.94f);
             border = hovered ? accent : ControlTheme.borderSubtle();
             textColor = hovered ? ControlTheme.TEXT_PRIMARY : ControlTheme.TEXT_SECONDARY;
         }
         drawRoundedPanel(g, x, y, w, h, bg, border);
         if (primary && !hovered) {
-            g.fill(x + 2, y + 1, x + w - 2, y + 2, ControlTheme.withAlpha(accent, 0.7f));
+            g.fill(x + 2, y + 1, x + w - 2, y + 2, ControlTheme.withAlpha(accent, 0.8f));
         }
         String fitted = font.plainSubstrByWidth(label, Math.max(10, w - 10));
         int tx = x + (w - font.width(fitted)) / 2;

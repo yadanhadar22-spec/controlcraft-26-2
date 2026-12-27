@@ -42,7 +42,7 @@ public class KeybindManager {
         PREVIOUS_KIT_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.controlcraft.previous_kit", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), MAIN_CATEGORY));
         OPEN_SETTINGS_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.controlcraft.open_settings", InputConstants.Type.KEYSYM, InputConstants.KEY_O, MAIN_CATEGORY));
+                "key.controlcraft.open_settings", InputConstants.Type.KEYSYM, InputConstants.KEY_C, MAIN_CATEGORY));
         CANCEL_SEQUENCE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.controlcraft.cancel_sequence", InputConstants.Type.KEYSYM, InputConstants.KEY_END, MAIN_CATEGORY));
         HIDE_ALL_WIDGETS_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(

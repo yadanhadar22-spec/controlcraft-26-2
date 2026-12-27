@@ -7,6 +7,7 @@ import java.util.Map;
 
 public class ModConfig {
     public int schemaVersion = 5;
+    public List<ItemHotkeyBinding> itemHotkeys = new ArrayList<>();
     public String activeProfile = "Default";
 
     public PauseMenuConfig pauseMenu = new PauseMenuConfig();
@@ -231,7 +232,8 @@ public class ModConfig {
     }
 
     public static class NotificationsConfig {
-        public boolean enabled = true;
+        public boolean enabled = false; // OFF by default per user preference
+        public boolean showMissingItemToast = false;
         public float durationSeconds = 2.5f;
         public boolean soundFeedback = true;
         public NotificationPosition position = NotificationPosition.TOP_RIGHT;
@@ -278,7 +280,8 @@ public class ModConfig {
 
     public static class AppearanceConfig {
         public ThemePreset themePreset = ThemePreset.MIDNIGHT_GLASS;
-        public String accentPreset = "CYAN"; // CYAN, EMERALD, VIOLET, AMBER, ROSE, ICE_BLUE
+        public String accentPreset = "CYAN"; // 12 presets + CUSTOM (#RRGGBB)
+        public String customAccentHex = "";
         public DensityMode density = DensityMode.NORMAL;
         public AnimationMode animationMode = AnimationMode.ENABLED;
         public boolean reduceAnimations = false;
@@ -298,6 +301,44 @@ public class ModConfig {
         // V5: Appearance & Themes Live Preview Settings
         public int previewScale = 100; // 75, 100
         public boolean showChatOverlay = false;
+
+        // V6: Full Profile Color & Component Studio
+        public java.util.List<String> favoriteColors = new java.util.ArrayList<>(java.util.List.of(
+                "#00E5FF", "#10B981", "#8B5CF6", "#F59E0B", "#F43F5E", "#38BDF8"));
+        public String gradientEndHex = "#8B5CF6";
+        public String gradientDirection = "DIAGONAL"; // VERTICAL, HORIZONTAL, DIAGONAL, OFF
+        public String cornerStyle = "ROUNDED"; // SHARP, ROUNDED, PILL
+        public float glowIntensity = 0.65f; // 0.0 - 1.0
+        public int borderThickness = 1; // 1 or 2
+        public String fontScale = "STANDARD"; // COMPACT, STANDARD, LARGE
+    }
+
+    public static class ItemHotkeyBinding {
+        public String id = java.util.UUID.randomUUID().toString();
+        public String itemId = "minecraft:ender_pearl";
+        public String keyName = "key.keyboard.unknown";
+        public int orderIndex = 0;
+        public String missingBehavior = "SILENT"; // SILENT, NOTIFY
+        public boolean enabled = true;
+
+        public ItemHotkeyBinding() {}
+
+        public ItemHotkeyBinding(String itemId, String keyName, int orderIndex) {
+            this.itemId = itemId;
+            this.keyName = keyName;
+            this.orderIndex = orderIndex;
+        }
+
+        public ItemHotkeyBinding copy() {
+            ItemHotkeyBinding c = new ItemHotkeyBinding();
+            c.id = this.id;
+            c.itemId = this.itemId;
+            c.keyName = this.keyName;
+            c.orderIndex = this.orderIndex;
+            c.missingBehavior = this.missingBehavior;
+            c.enabled = this.enabled;
+            return c;
+        }
     }
 
     public static class GeneralConfig {

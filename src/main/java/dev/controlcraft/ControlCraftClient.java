@@ -5,6 +5,7 @@ import dev.controlcraft.enchantment.EnchantmentManager;
 import dev.controlcraft.gui.ControlDashboardScreen;
 import dev.controlcraft.gui.SettingsSearchIndex;
 import dev.controlcraft.hud.HudOverlayManager;
+import dev.controlcraft.keybind.ItemHotkeyManager;
 import dev.controlcraft.keybind.KeySequenceManager;
 import dev.controlcraft.keybind.KeybindManager;
 import dev.controlcraft.keybind.KeybindProfileManager;
@@ -38,6 +39,7 @@ public class ControlCraftClient implements ClientModInitializer {
     private static KeybindManager keybindManager;
     private static KeybindProfileManager keybindProfileManager;
     private static MultiKeyBindingManager multiKeyBindingManager;
+    private static ItemHotkeyManager itemHotkeyManager;
     private static KeySequenceManager keySequenceManager;
     private static NotificationManager notificationManager;
     private static EnchantmentManager enchantmentManager;
@@ -46,7 +48,7 @@ public class ControlCraftClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        LOGGER.info("Initializing ControlCraft 4.0 for Minecraft 26.2");
+        LOGGER.info("Initializing ControlCraft 6.0 for Minecraft 26.2");
 
         ControlCraftSounds.initialize();
         configManager = new ConfigManager();
@@ -62,6 +64,7 @@ public class ControlCraftClient implements ClientModInitializer {
         keybindManager = new KeybindManager();
         keybindProfileManager = new KeybindProfileManager(configManager.getKeybindProfilesDir());
         multiKeyBindingManager = new MultiKeyBindingManager();
+        itemHotkeyManager = new ItemHotkeyManager(configManager, notificationManager);
         keySequenceManager = new KeySequenceManager(configManager, keybindManager, notificationManager);
         hudOverlayManager = new HudOverlayManager(configManager, kitManager);
         smartFeaturesManager = new SmartFeaturesManager(configManager, kitManager, kitSwitchingManager, notificationManager);
@@ -89,6 +92,9 @@ public class ControlCraftClient implements ClientModInitializer {
             if (configManager.getConfig().sequenceSettings.autoResetOnWorldExit) {
                 keySequenceManager.resetAllRuntimeState();
             }
+            if (itemHotkeyManager != null) {
+                itemHotkeyManager.resetCycleState();
+            }
         });
     }
 
@@ -114,6 +120,7 @@ public class ControlCraftClient implements ClientModInitializer {
     public static KeybindManager getKeybindManager() { return keybindManager; }
     public static KeybindProfileManager getKeybindProfileManager() { return keybindProfileManager; }
     public static MultiKeyBindingManager getMultiKeyBindingManager() { return multiKeyBindingManager; }
+    public static ItemHotkeyManager getItemHotkeyManager() { return itemHotkeyManager; }
     public static KeySequenceManager getKeySequenceManager() { return keySequenceManager; }
     public static NotificationManager getNotificationManager() { return notificationManager; }
     public static EnchantmentManager getEnchantmentManager() { return enchantmentManager; }

@@ -13,6 +13,12 @@ public final class ControlTheme {
     public static final int ACCENT_AMBER = 0xFFF59E0B;
     public static final int ACCENT_ROSE = 0xFFF43F5E;
     public static final int ACCENT_ICE_BLUE = 0xFF38BDF8;
+    public static final int ACCENT_CRIMSON = 0xFFEF4444;
+    public static final int ACCENT_GOLD = 0xFFFACC15;
+    public static final int ACCENT_MINT = 0xFF2DD4BF;
+    public static final int ACCENT_CORAL = 0xFFFB7185;
+    public static final int ACCENT_INDIGO = 0xFF6366F1;
+    public static final int ACCENT_LIME = 0xFF84CC16;
 
     public static final int SUCCESS = 0xFF10B981;
     public static final int WARNING = 0xFFF59E0B;
@@ -34,7 +40,12 @@ public final class ControlTheme {
     public static final int BORDER_SUBTLE = 0xFF27364E;
     public static final int BORDER_FOCUS = 0xFF3C5275;
 
-    public static final String[] ACCENT_NAMES = {"CYAN", "EMERALD", "VIOLET", "AMBER", "ROSE", "ICE_BLUE"};
+    // 12 curated vibrant accent presets (plus unlimited #RRGGBB custom hex)
+    public static final String[] ACCENT_NAMES = {
+            "CYAN", "EMERALD", "VIOLET", "AMBER", "ROSE", "ICE_BLUE",
+            "CRIMSON", "GOLD", "MINT", "CORAL", "INDIGO", "LIME"
+    };
+
     public static final ModConfig.ThemePreset[] STUDIO_THEMES = {
             ModConfig.ThemePreset.MIDNIGHT_GLASS,
             ModConfig.ThemePreset.OBSIDIAN_DARK,
@@ -111,7 +122,7 @@ public final class ControlTheme {
     }
 
     public static int bgCardHover() {
-        return lerpColor(bgCard(), 0xFFFFFFFF, 0.08f);
+        return lerpColor(bgCard(), 0xFFFFFFFF, 0.09f);
     }
 
     public static int bgSlot() {
@@ -133,15 +144,20 @@ public final class ControlTheme {
         if (intensity < 0.99f) {
             return lerpColor(bgPanel(), base, intensity);
         }
-        return lerpColor(base, 0xFFFFFFFF, Math.min(0.25f, (intensity - 1.0f) * 0.4f));
+        return lerpColor(base, 0xFFFFFFFF, Math.min(0.28f, (intensity - 1.0f) * 0.42f));
     }
 
     public static int borderFocus() {
-        return lerpColor(borderSubtle(), getAccent(), 0.35f);
+        return lerpColor(borderSubtle(), getAccent(), 0.42f);
     }
 
     public static int getAccent() {
-        return getAccent(appearance().accentPreset);
+        ModConfig.AppearanceConfig a = appearance();
+        if ("CUSTOM".equalsIgnoreCase(a.accentPreset) && a.customAccentHex != null && !a.customAccentHex.isBlank()) {
+            Integer parsed = parseHexColor(a.customAccentHex);
+            if (parsed != null) return parsed;
+        }
+        return getAccent(a.accentPreset);
     }
 
     public static int getAccent(String preset) {
@@ -150,16 +166,21 @@ public final class ControlTheme {
         if ("AMBER".equalsIgnoreCase(preset)) return ACCENT_AMBER;
         if ("ROSE".equalsIgnoreCase(preset)) return ACCENT_ROSE;
         if ("ICE_BLUE".equalsIgnoreCase(preset)) return ACCENT_ICE_BLUE;
+        if ("CRIMSON".equalsIgnoreCase(preset)) return ACCENT_CRIMSON;
+        if ("GOLD".equalsIgnoreCase(preset)) return ACCENT_GOLD;
+        if ("MINT".equalsIgnoreCase(preset)) return ACCENT_MINT;
+        if ("CORAL".equalsIgnoreCase(preset)) return ACCENT_CORAL;
+        if ("INDIGO".equalsIgnoreCase(preset)) return ACCENT_INDIGO;
+        if ("LIME".equalsIgnoreCase(preset)) return ACCENT_LIME;
         return ACCENT_CYAN;
     }
 
     public static String getAccentHex(String preset) {
-        if ("EMERALD".equalsIgnoreCase(preset)) return "#10B981";
-        if ("VIOLET".equalsIgnoreCase(preset) || "PURPLE".equalsIgnoreCase(preset)) return "#8B5CF6";
-        if ("AMBER".equalsIgnoreCase(preset)) return "#F59E0B";
-        if ("ROSE".equalsIgnoreCase(preset)) return "#F43F5E";
-        if ("ICE_BLUE".equalsIgnoreCase(preset)) return "#38BDF8";
-        return "#00E5FF";
+        if ("CUSTOM".equalsIgnoreCase(preset)) {
+            String h = appearance().customAccentHex;
+            return (h != null && !h.isBlank()) ? (h.startsWith("#") ? h : "#" + h) : "#00E5FF";
+        }
+        return String.format("#%06X", (getAccent(preset) & 0x00FFFFFF));
     }
 
     public static String getAccentDisplayName(String preset) {
@@ -168,7 +189,27 @@ public final class ControlTheme {
         if ("AMBER".equalsIgnoreCase(preset)) return "Amber";
         if ("ROSE".equalsIgnoreCase(preset)) return "Rose";
         if ("ICE_BLUE".equalsIgnoreCase(preset)) return "Ice Blue";
+        if ("CRIMSON".equalsIgnoreCase(preset)) return "Crimson";
+        if ("GOLD".equalsIgnoreCase(preset)) return "Gold";
+        if ("MINT".equalsIgnoreCase(preset)) return "Mint";
+        if ("CORAL".equalsIgnoreCase(preset)) return "Coral";
+        if ("INDIGO".equalsIgnoreCase(preset)) return "Indigo";
+        if ("LIME".equalsIgnoreCase(preset)) return "Lime";
+        if ("CUSTOM".equalsIgnoreCase(preset)) return "Custom";
         return "Cyan";
+    }
+
+    public static Integer parseHexColor(String raw) {
+        if (raw == null) return null;
+        String cleaned = raw.trim();
+        if (cleaned.startsWith("#")) cleaned = cleaned.substring(1);
+        if (cleaned.length() != 6) return null;
+        try {
+            int rgb = Integer.parseInt(cleaned, 16);
+            return 0xFF000000 | rgb;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     public static int getSecondaryAccent() {

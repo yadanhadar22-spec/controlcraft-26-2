@@ -53,6 +53,7 @@ public class ControlDashboardScreen extends Screen {
     private EditBox globalSearchBox;
     private EditBox sectionSearchBox;
     private EditBox profileNameBox;
+    private EditBox customHexBox;
     private int scrollOffset = 0;
 
     private String kitCategoryFilter = "All";
@@ -210,8 +211,8 @@ public class ControlDashboardScreen extends Screen {
         modernButtons.add(new ClickRegion(contentX, y2, bw, 22, "Random Kit", false, () ->
                 ControlCraftClient.getKitManager().pickRandomKit().ifPresent(k ->
                         ControlCraftClient.getKitSwitchingManager().applyKit(k))));
-        modernButtons.add(new ClickRegion(contentX + (bw + gap), y2, bw, 22, "Compare Kits", false, () ->
-                Minecraft.getInstance().gui.setScreen(new KitComparisonScreen(this))));
+        modernButtons.add(new ClickRegion(contentX + (bw + gap), y2, bw, 22, "Item Hotkeys", false, () ->
+                Minecraft.getInstance().gui.setScreen(new ItemHotkeysScreen(this))));
         modernButtons.add(new ClickRegion(contentX + (bw + gap) * 2, y2, bw, 22, "Profile Studio", false, () ->
                 Minecraft.getInstance().gui.setScreen(new ProfileStudioScreen(this))));
         modernButtons.add(new ClickRegion(contentX + (bw + gap) * 3, y2, bw, 22, "MC Keybinds", false, () ->
@@ -491,9 +492,12 @@ public class ControlDashboardScreen extends Screen {
                 fx += fw + 3;
             }
             if (fx + 108 <= contentX + contentW) {
-                this.addRenderableWidget(Button.builder(Component.literal("Preview Cleanup"), btn ->
-                        Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))
-                ).bounds(contentX + contentW - 108, fy, 108, 18).build());
+                modernButtons.add(new ClickRegion(contentX + contentW - 108, fy, 108, 18, "Preview Cleanup", false, () ->
+                        Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))));
+            }
+            if (fx + 206 <= contentX + contentW) {
+                modernButtons.add(new ClickRegion(contentX + contentW - 204, fy, 92, 18, "Item Hotkeys", true, () ->
+                        Minecraft.getInstance().gui.setScreen(new ItemHotkeysScreen(this))));
             }
 
             List<KeyMapping> list = getFilteredKeyMappings();
@@ -551,9 +555,10 @@ public class ControlDashboardScreen extends Screen {
                     ControlCraftClient.getKeySequenceManager().cancelAllActiveSequences(true)
             ).bounds(contentX + 206, py + 28, 200, 20).build());
 
-            this.addRenderableWidget(Button.builder(Component.literal("Keybind Profiles & Multi-Keys"), btn ->
-                    Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))
-            ).bounds(contentX, py + 56, 220, 20).build());
+            modernButtons.add(new ClickRegion(contentX, py + 56, 195, 22, "Keybind Profiles & Multi-Keys", false, () ->
+                    Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))));
+            modernButtons.add(new ClickRegion(contentX + 201, py + 56, 195, 22, "Item Hotkeys (Registry Search)", true, () ->
+                    Minecraft.getInstance().gui.setScreen(new ItemHotkeysScreen(this))));
         } else {
             ModConfig.KeySequenceGlobalConfig gcfg = ControlCraftClient.getConfigManager().getConfig().sequenceSettings;
             int qy = y + 24;
@@ -746,22 +751,24 @@ public class ControlDashboardScreen extends Screen {
     private String snapshotAppearanceState() {
         ModConfig.AppearanceConfig a = ControlCraftClient.getConfigManager().getConfig().appearance;
         String pack = ControlCraftClient.getConfigManager().getConfig().profileStudio.iconPack;
-        return a.themePreset.name() + "|" + a.accentPreset + "|" + pack + "|" + a.previewScale + "|" + a.showChatOverlay;
+        return a.themePreset.name() + "|" + a.accentPreset + "|" + (a.customAccentHex == null ? "" : a.customAccentHex)
+                + "|" + pack + "|" + a.previewScale + "|" + a.showChatOverlay;
     }
 
     private void applyAppearanceSnapshot(String snap) {
-        String[] parts = snap.split("\\|");
-        if (parts.length < 5) return;
+        String[] parts = snap.split("\\|", -1);
+        if (parts.length < 6) return;
         ModConfig cfg = ControlCraftClient.getConfigManager().getConfig();
         try {
             cfg.appearance.themePreset = ModConfig.ThemePreset.valueOf(parts[0]);
         } catch (IllegalArgumentException ignored) {}
         cfg.appearance.accentPreset = parts[1];
-        cfg.profileStudio.iconPack = parts[2];
+        cfg.appearance.customAccentHex = parts[2];
+        cfg.profileStudio.iconPack = parts[3];
         try {
-            cfg.appearance.previewScale = Integer.parseInt(parts[3]);
+            cfg.appearance.previewScale = Integer.parseInt(parts[4]);
         } catch (NumberFormatException ignored) {}
-        cfg.appearance.showChatOverlay = Boolean.parseBoolean(parts[4]);
+        cfg.appearance.showChatOverlay = Boolean.parseBoolean(parts[5]);
         ControlCraftClient.getConfigManager().save();
     }
 
@@ -775,72 +782,127 @@ public class ControlDashboardScreen extends Screen {
         ModConfig cfg = ControlCraftClient.getConfigManager().getConfig();
         ModConfig.AppearanceConfig acfg = cfg.appearance;
 
-        // Header action buttons matching Studio mockup: Undo, Redo, Compare, Save As New
+        // Sleek header action buttons (modernButtons — zero grey vanilla boxes)
         int hBtnY = contentY + 1;
         int rx = contentX + contentW;
-        this.addRenderableWidget(Button.builder(Component.literal("Save As New"), btn ->
-                Minecraft.getInstance().gui.setScreen(new ProfileStudioScreen(this))
-        ).bounds(rx - 86, hBtnY, 86, 18).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Compare"), btn ->
-                Minecraft.getInstance().gui.setScreen(new ProfileStudioScreen(this))
-        ).bounds(rx - 150, hBtnY, 60, 18).build());
-        Button redoBtn = Button.builder(Component.literal("Redo"), btn -> {
+        modernButtons.add(new ClickRegion(rx - 86, hBtnY, 86, 19, "Save As New", true, () ->
+                Minecraft.getInstance().gui.setScreen(new ProfileStudioScreen(this))));
+        modernButtons.add(new ClickRegion(rx - 150, hBtnY, 60, 19, "Compare", false, () ->
+                Minecraft.getInstance().gui.setScreen(new ProfileStudioScreen(this))));
+        modernButtons.add(new ClickRegion(rx - 196, hBtnY, 42, 19, "Redo", false, () -> {
             if (!appearanceRedoStack.isEmpty()) {
                 appearanceUndoStack.push(snapshotAppearanceState());
                 applyAppearanceSnapshot(appearanceRedoStack.pop());
                 this.init();
             }
-        }).bounds(rx - 196, hBtnY, 42, 18).build();
-        redoBtn.active = !appearanceRedoStack.isEmpty();
-        this.addRenderableWidget(redoBtn);
-        Button undoBtn = Button.builder(Component.literal("Undo"), btn -> {
+        }));
+        modernButtons.add(new ClickRegion(rx - 242, hBtnY, 42, 19, "Undo", false, () -> {
             if (!appearanceUndoStack.isEmpty()) {
                 appearanceRedoStack.push(snapshotAppearanceState());
                 applyAppearanceSnapshot(appearanceUndoStack.pop());
                 this.init();
             }
-        }).bounds(rx - 242, hBtnY, 42, 18).build();
-        undoBtn.active = !appearanceUndoStack.isEmpty();
-        this.addRenderableWidget(undoBtn);
+        }));
 
-        int leftW = contentW >= 460 ? (int) (contentW * 0.56) : contentW;
-        int y = contentY + 42;
+        int leftW = contentW >= 460 ? (int) (contentW * 0.58) : contentW;
+        int y = contentY + 40;
 
-        // Theme Presets (2x2 grid)
+        // 4 Featured Theme Preset Cards (2x2 grid)
         int tCardW = (leftW - 8) / 2;
-        int tCardH = 30;
+        int tCardH = 26;
         for (int i = 0; i < ControlTheme.STUDIO_THEMES.length; i++) {
             ModConfig.ThemePreset preset = ControlTheme.STUDIO_THEMES[i];
             int cx = contentX + (i % 2) * (tCardW + 8);
-            int cy = y + (i / 2) * (tCardH + 6);
+            int cy = y + (i / 2) * (tCardH + 5);
             boolean active = acfg.themePreset == preset;
-            String lbl = (active ? "✓ " : "") + preset.getDisplayName();
-            this.addRenderableWidget(Button.builder(Component.literal(lbl), btn -> {
+            modernButtons.add(new ClickRegion(cx, cy, tCardW, tCardH, (active ? "✓ " : "") + preset.getDisplayName(), active, () -> {
                 pushAppearanceUndo();
                 acfg.themePreset = preset;
                 ControlCraftClient.getConfigManager().save();
                 this.init();
-            }).bounds(cx + 22, cy + 5, tCardW - 26, 20).build());
+            }));
         }
 
-        // Accent Colors (6 swatches)
-        int swY = y + 92;
-        int swW = Math.max(36, (leftW - 25) / 6);
+        // Cycle through ALL 9 themes + Background + FX + Opacity row
+        int optY = y + 66;
+        int optW = (leftW - 9) / 4;
+        modernButtons.add(new ClickRegion(contentX, optY, optW, 18, "Theme (" + (acfg.themePreset.ordinal() + 1) + "/9)", false, () -> {
+            pushAppearanceUndo();
+            ModConfig.ThemePreset[] all = ModConfig.ThemePreset.values();
+            acfg.themePreset = all[(acfg.themePreset.ordinal() + 1) % all.length];
+            ControlCraftClient.getConfigManager().save();
+            this.init();
+        }));
+        modernButtons.add(new ClickRegion(contentX + optW + 3, optY, optW, 18, "Bg: " + acfg.backgroundStyle, false, () -> {
+            String[] bgs = {"NONE", "GRID_TECH", "NEBULA_DARK", "MINIMAL_MESH"};
+            int idx = 0;
+            for (int i = 0; i < bgs.length; i++) if (bgs[i].equals(acfg.backgroundStyle)) { idx = (i + 1) % bgs.length; break; }
+            acfg.backgroundStyle = bgs[idx];
+            ControlCraftClient.getConfigManager().save();
+            this.init();
+        }));
+        modernButtons.add(new ClickRegion(contentX + (optW + 3) * 2, optY, optW, 18, "FX: " + acfg.animatedThemeEffect, false, () -> {
+            String[] fx = {"NONE", "PULSE", "SHIMMER", "SCANLINE"};
+            int idx = 0;
+            for (int i = 0; i < fx.length; i++) if (fx[i].equals(acfg.animatedThemeEffect)) { idx = (i + 1) % fx.length; break; }
+            acfg.animatedThemeEffect = fx[idx];
+            ControlCraftClient.getConfigManager().save();
+            this.init();
+        }));
+        modernButtons.add(new ClickRegion(contentX + (optW + 3) * 3, optY, optW, 18, "Op: " + Math.round(acfg.panelOpacity * 100) + "%", false, () -> {
+            float[] ops = {0.78f, 0.88f, 0.94f, 0.98f, 1.0f};
+            int idx = 0;
+            for (int i = 0; i < ops.length; i++) if (Math.abs(ops[i] - acfg.panelOpacity) < 0.03f) { idx = (i + 1) % ops.length; break; }
+            acfg.panelOpacity = ops[idx];
+            ControlCraftClient.getConfigManager().save();
+            this.init();
+        }));
+
+        // 12 Accent Color Swatches (2 rows x 6)
+        int swY = optY + 34;
+        int swW = Math.max(36, (leftW - 20) / 6);
         for (int i = 0; i < ControlTheme.ACCENT_NAMES.length; i++) {
             String name = ControlTheme.ACCENT_NAMES[i];
-            int sx = contentX + i * (swW + 5);
-            String shortLbl = ControlTheme.getAccentDisplayName(name);
-            if (swW < 52 && shortLbl.length() > 4) shortLbl = shortLbl.substring(0, 4);
-            this.addRenderableWidget(Button.builder(Component.literal(shortLbl), btn -> {
+            int col = i % 6;
+            int row = i / 6;
+            int sx = contentX + col * (swW + 4);
+            int sy = swY + row * 24;
+            boolean active = name.equalsIgnoreCase(acfg.accentPreset)
+                    || ("VIOLET".equals(name) && "PURPLE".equalsIgnoreCase(acfg.accentPreset));
+            modernButtons.add(new ClickRegion(sx, sy, swW, 20, "", active, () -> {
                 pushAppearanceUndo();
                 acfg.accentPreset = name;
                 ControlCraftClient.getConfigManager().save();
                 this.init();
-            }).bounds(sx, swY + 20, swW, 16).build());
+            }));
         }
 
-        // Icon Pack Preview (3 cards side by side: Classic, Cyber Neon, Molten Forge)
-        int ipY = swY + 62;
+        // Custom #RRGGBB HEX Color Picker (16.7 million colors!)
+        int hexY = swY + 52;
+        String prevHex = customHexBox != null ? customHexBox.getValue()
+                : (acfg.customAccentHex != null && !acfg.customAccentHex.isBlank() ? acfg.customAccentHex : ControlTheme.getAccentHex(acfg.accentPreset));
+        customHexBox = new EditBox(this.font, contentX, hexY, Math.min(110, leftW - 96), 18, Component.literal("Custom HEX"));
+        customHexBox.setMaxLength(7);
+        customHexBox.setHint(Component.literal("#00E5FF"));
+        customHexBox.setValue(prevHex);
+        this.addRenderableWidget(customHexBox);
+
+        modernButtons.add(new ClickRegion(contentX + Math.min(110, leftW - 96) + 6, hexY, 84, 18, "Apply HEX", "CUSTOM".equalsIgnoreCase(acfg.accentPreset), () -> {
+            String raw = customHexBox.getValue().trim();
+            if (ControlTheme.parseHexColor(raw) != null) {
+                pushAppearanceUndo();
+                acfg.customAccentHex = raw.startsWith("#") ? raw.toUpperCase(Locale.ROOT) : ("#" + raw.toUpperCase(Locale.ROOT));
+                acfg.accentPreset = "CUSTOM";
+                ControlCraftClient.getConfigManager().save();
+                ControlCraftClient.getNotificationManager().showSuccess("CUSTOM COLOR", "Applied " + acfg.customAccentHex);
+                this.init();
+            } else {
+                ControlCraftClient.getNotificationManager().showError("Use format #RRGGBB (e.g. #FF55AA).");
+            }
+        }));
+
+        // 3 Icon Pack Cards (Classic, Cyber Neon, Molten Forge)
+        int ipY = hexY + 34;
         IconPackManager.IconPack[] packs = IconPackManager.IconPack.values();
         int ipW = Math.max(66, (leftW - 12) / 3);
         for (int i = 0; i < packs.length; i++) {
@@ -848,40 +910,90 @@ public class ControlDashboardScreen extends Screen {
             int px = contentX + i * (ipW + 6);
             boolean active = IconPackManager.getActivePack() == p;
             String shortName = p.displayName.replace("ControlCraft ", "");
-            this.addRenderableWidget(Button.builder(Component.literal((active ? "✓ " : "") + shortName), btn -> {
+            modernButtons.add(new ClickRegion(px, ipY, ipW, 44, "", active, () -> {
                 pushAppearanceUndo();
                 cfg.profileStudio.iconPack = p.folder;
                 ControlCraftClient.getConfigManager().save();
                 ControlCraftClient.getNotificationManager().showSuccess("ICON PACK", "Switched to " + p.displayName);
                 this.init();
-            }).bounds(px + 4, ipY + 34, ipW - 8, 18).build());
+            }));
         }
 
-        // Right Column Preview Controls (when wide enough)
+        // Right Column: Live Preview Controls
         if (contentW >= 460) {
             int rColX = contentX + leftW + 12;
             int rColW = contentW - leftW - 12;
             int pBotY = contentY + contentH - 50;
-            this.addRenderableWidget(Button.builder(Component.literal("Scale: " + acfg.previewScale + "%"), btn -> {
+            modernButtons.add(new ClickRegion(rColX + 8, pBotY, (rColW - 20) / 2, 18, "Scale: " + acfg.previewScale + "%", false, () -> {
                 pushAppearanceUndo();
                 acfg.previewScale = acfg.previewScale == 100 ? 75 : 100;
                 ControlCraftClient.getConfigManager().save();
                 this.init();
-            }).bounds(rColX + 8, pBotY, (rColW - 20) / 2, 18).build());
-
-            this.addRenderableWidget(Button.builder(Component.literal("Chat: " + (acfg.showChatOverlay ? "ON" : "OFF")), btn -> {
+            }));
+            modernButtons.add(new ClickRegion(rColX + 12 + (rColW - 20) / 2, pBotY, (rColW - 20) / 2, 18, "Chat: " + (acfg.showChatOverlay ? "ON" : "OFF"), acfg.showChatOverlay, () -> {
                 pushAppearanceUndo();
                 acfg.showChatOverlay = !acfg.showChatOverlay;
                 ControlCraftClient.getConfigManager().save();
                 this.init();
-            }).bounds(rColX + 12 + (rColW - 20) / 2, pBotY, (rColW - 20) / 2, 18).build());
-
-            this.addRenderableWidget(Button.builder(Component.literal("Share JSON"), btn -> {
+            }));
+            modernButtons.add(new ClickRegion(rColX + 8, pBotY + 22, (rColW - 20) / 2, 18, "Share JSON", false, () -> {
                 Minecraft.getInstance().keyboardHandler.setClipboard(ControlCraftClient.getConfigManager().exportThemeJson());
                 ControlCraftClient.getNotificationManager().showSuccess("THEME COPIED", "Theme JSON copied to clipboard.");
-            }).bounds(rColX + 8, pBotY + 22, (rColW - 20) / 2, 18).build());
-
-            this.addRenderableWidget(Button.builder(Component.literal("Import JSON"), btn -> {
+            }));
+            // RGB Fine-Tune Controls + Save Favorite + Style toggles above bottom buttons
+            int rgbY = pBotY - 46;
+            int chW = Math.max(44, (rColW - 24) / 3);
+            int curRgb = ControlTheme.getAccent();
+            int curR = (curRgb >> 16) & 0xFF;
+            int curG = (curRgb >> 8) & 0xFF;
+            int curB = curRgb & 0xFF;
+            String[] chLabels = {"R:" + curR, "G:" + curG, "B:" + curB};
+            int[] chShifts = {16, 8, 0};
+            for (int c = 0; c < 3; c++) {
+                int cx = rColX + 8 + c * (chW + 4);
+                final int shift = chShifts[c];
+                final int val = (curRgb >> shift) & 0xFF;
+                modernButtons.add(new ClickRegion(cx, rgbY, chW, 16, chLabels[c] + " +", false, () -> {
+                    pushAppearanceUndo();
+                    int nv = Math.min(255, val + 16);
+                    int mask = ~(0xFF << shift);
+                    int nextRgb = (ControlTheme.getAccent() & mask) | (nv << shift);
+                    acfg.customAccentHex = String.format("#%06X", (nextRgb & 0x00FFFFFF));
+                    acfg.accentPreset = "CUSTOM";
+                    ControlCraftClient.getConfigManager().save();
+                    this.init();
+                }));
+            }
+            // Corner, Glow, Save Fav row
+            int stY = pBotY - 26;
+            int stW = Math.max(44, (rColW - 24) / 3);
+            modernButtons.add(new ClickRegion(rColX + 8, stY, stW, 18, "★ Save Fav", true, () -> {
+                String hex = ControlTheme.getAccentHex(acfg.accentPreset);
+                if (acfg.favoriteColors == null) acfg.favoriteColors = new ArrayList<>();
+                if (!acfg.favoriteColors.contains(hex)) {
+                    acfg.favoriteColors.add(0, hex);
+                    if (acfg.favoriteColors.size() > 8) acfg.favoriteColors.remove(acfg.favoriteColors.size() - 1);
+                    ControlCraftClient.getConfigManager().save();
+                    ControlCraftClient.getNotificationManager().showSuccess("FAVORITE SAVED", hex);
+                }
+            }));
+            modernButtons.add(new ClickRegion(rColX + 12 + stW, stY, stW, 18, acfg.cornerStyle, false, () -> {
+                String[] cs = {"ROUNDED", "SHARP", "PILL"};
+                int idx = 0;
+                for (int i = 0; i < cs.length; i++) if (cs[i].equals(acfg.cornerStyle)) { idx = (i + 1) % cs.length; break; }
+                acfg.cornerStyle = cs[idx];
+                ControlCraftClient.getConfigManager().save();
+                this.init();
+            }));
+            modernButtons.add(new ClickRegion(rColX + 16 + stW * 2, stY, stW, 18, "Grad:" + acfg.gradientDirection.substring(0, Math.min(4, acfg.gradientDirection.length())), false, () -> {
+                String[] gs = {"DIAGONAL", "VERTICAL", "HORIZONTAL", "OFF"};
+                int idx = 0;
+                for (int i = 0; i < gs.length; i++) if (gs[i].equals(acfg.gradientDirection)) { idx = (i + 1) % gs.length; break; }
+                acfg.gradientDirection = gs[idx];
+                ControlCraftClient.getConfigManager().save();
+                this.init();
+            }));
+            modernButtons.add(new ClickRegion(rColX + 12 + (rColW - 20) / 2, pBotY + 22, (rColW - 20) / 2, 18, "Import JSON", false, () -> {
                 String json = Minecraft.getInstance().keyboardHandler.getClipboard();
                 Minecraft.getInstance().gui.setScreen(new ConfirmDialogScreen(this, "Import Theme?",
                         "Apply theme settings from clipboard?", () -> {
@@ -892,19 +1004,17 @@ public class ControlDashboardScreen extends Screen {
                         ControlCraftClient.getNotificationManager().showError("Invalid theme JSON in clipboard.");
                     }
                 }));
-            }).bounds(rColX + 12 + (rColW - 20) / 2, pBotY + 22, (rColW - 20) / 2, 18).build());
+            }));
         }
     }
 
     private void initEnhancementsWidgets() {
-        int y = contentY + 30;
-        this.addRenderableWidget(Button.builder(Component.literal("Open Enhancements (20 Categories)"), btn ->
-                Minecraft.getInstance().gui.setScreen(new EnhancementsScreen(this))
-        ).bounds(contentX, y, 230, 22).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("Keybind Profiles & Multi-Keys"), btn ->
-                Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))
-        ).bounds(contentX + 238, y, 210, 22).build());
+        int y = contentY + 32;
+        int bw = Math.min(230, (contentW - 10) / 2);
+        modernButtons.add(new ClickRegion(contentX, y, bw, 24, "Open Enhancements (20 Categories)", true, () ->
+                Minecraft.getInstance().gui.setScreen(new EnhancementsScreen(this))));
+        modernButtons.add(new ClickRegion(contentX + bw + 8, y, bw, 24, "Keybind Profiles & Multi-Keys", false, () ->
+                Minecraft.getInstance().gui.setScreen(new KeybindProfilesScreen(this))));
     }
 
     private void initToolsWidgets() {
@@ -1254,7 +1364,7 @@ public class ControlDashboardScreen extends Screen {
                 UiRenderer.drawBeveledPanel(g, contentX, boxY, contentW, contentH - 58, ControlTheme.bgPanel(), ControlTheme.borderSubtle());
                 if (toolSubTab == ToolSubTab.CHANGELOG) {
                     String[] lines = {
-                            "ControlCraft v5.0 — Clean 8-Tab Redesign & Studio UI",
+                            "ControlCraft v6.0 — Item Hotkeys, Full Color Studio & 1024px Assets",
                             "• Vanilla Pause Menu preserved + clickable top-right ControlCraft Logo",
                             "• Clean 8-Tab Navigation (Enchantments & AI tabs removed)",
                             "• Dual-Mode Key Sequences (Manual + Automatic non-blocking tick scheduler, loops, conditions)",
@@ -1314,7 +1424,445 @@ public class ControlDashboardScreen extends Screen {
                         "• Press [HOME] anytime to globally hide/restore all ControlCraft widgets."
                 };
                 for (int i = 0; i < lines.length; i++) {
-                    g.text(this.font, Component.literal(lines[i]), contentX + 12, boxY + 12 + i * 16, i == 0 ? accent : ControlTheme.TEXT_SECONDARY, false);
+                    String fitted = this.font.plainSubstrByWidth(lines[i], Math.max(80, contentW - 24));
+                    g.text(this.font, Component.literal(fitted), contentX + 12, boxY + 12 + i * 16, i == 0 ? accent : ControlTheme.TEXT_SECONDARY, false);
+                }
+            }
+            case APPEARANCE -> {
+                ModConfig.AppearanceConfig acfg = cfg.appearance;
+                int leftW = contentW >= 460 ? (int) (contentW * 0.58) : contentW;
+                int y = contentY + 40;
+
+                // Section 1: Theme Presets
+                g.text(this.font, Component.literal("Theme Presets (" + acfg.themePreset.getDisplayName() + ")"),
+                        contentX, y - 12, ControlTheme.TEXT_PRIMARY, false);
+
+                // Section 2: 12 Accent Color Swatches
+                int optY = y + 66;
+                int swY = optY + 34;
+                g.text(this.font, Component.literal("Accent Colors — 12 Presets + Custom HEX (" + ControlTheme.getAccentHex(acfg.accentPreset) + ")"),
+                        contentX, swY - 12, ControlTheme.TEXT_PRIMARY, false);
+                int swW = Math.max(36, (leftW - 20) / 6);
+                for (int i = 0; i < ControlTheme.ACCENT_NAMES.length; i++) {
+                    String name = ControlTheme.ACCENT_NAMES[i];
+                    int swCol = ControlTheme.getAccent(name);
+                    int col = i % 6;
+                    int row = i / 6;
+                    int sx = contentX + col * (swW + 4);
+                    int sy = swY + row * 24;
+                    boolean active = name.equalsIgnoreCase(acfg.accentPreset)
+                            || ("VIOLET".equals(name) && "PURPLE".equalsIgnoreCase(acfg.accentPreset));
+                    UiRenderer.drawRoundedPanel(g, sx, sy, swW, 20, ControlTheme.withAlpha(swCol, active ? 0.42f : 0.20f), active ? 0xFFFFFFFF : swCol);
+                    g.fill(sx + 4, sy + 5, sx + 14, sy + 15, swCol);
+                    String lbl = ControlTheme.getAccentDisplayName(name);
+                    if (swW < 54 && lbl.length() > 4) lbl = lbl.substring(0, 4);
+                    g.text(this.font, Component.literal(lbl), sx + 18, sy + 6, ControlTheme.TEXT_PRIMARY, false);
+                }
+
+                // Custom HEX preview dot
+                int hexY = swY + 52;
+                int currentRgb = ControlTheme.getAccent();
+                int dotX = contentX + Math.min(110, leftW - 96) + 96;
+                g.fill(dotX, hexY + 1, dotX + 16, hexY + 17, currentRgb);
+                UiRenderer.drawPanel(g, dotX, hexY + 1, 16, 16, 0x00000000, 0xFFFFFFFF);
+                g.text(this.font, Component.literal("Active"), dotX + 20, hexY + 5, ControlTheme.TEXT_SECONDARY, false);
+
+                // Section 3: Icon Pack Preview Cards
+                int ipY = hexY + 34;
+                g.text(this.font, Component.literal("Icon Pack Preview"), contentX, ipY - 12, ControlTheme.TEXT_PRIMARY, false);
+                IconPackManager.IconPack[] packs = IconPackManager.IconPack.values();
+                int ipW = Math.max(66, (leftW - 12) / 3);
+                String[] previewCats = {"dashboard", "kits", "keybinds", "enhancements"};
+                for (int i = 0; i < packs.length; i++) {
+                    IconPackManager.IconPack p = packs[i];
+                    int px = contentX + i * (ipW + 6);
+                    boolean active = IconPackManager.getActivePack() == p;
+                    int startIx = px + Math.max(4, (ipW - (previewCats.length * 18)) / 2);
+                    for (int k = 0; k < previewCats.length; k++) {
+                        IconPackManager.drawCategoryIcon(g, previewCats[k], startIx + k * 18, ipY + 6, p, false, active, false, false, accent);
+                    }
+                    String shortName = p.displayName.replace("ControlCraft ", "");
+                    g.centeredText(this.font, Component.literal((active ? "✓ " : "") + shortName), px + ipW / 2, ipY + 28,
+                            active ? accent : ControlTheme.TEXT_SECONDARY);
+                }
+
+                // Right Column: Live Profile Preview Card
+                if (contentW >= 460) {
+                    int rColX = contentX + leftW + 12;
+                    int rColW = contentW - leftW - 12;
+                    int pTop = contentY + 30;
+                    int pH = contentH - 34;
+                    UiRenderer.drawRoundedPanel(g, rColX, pTop, rColW, pH, ControlTheme.bgPanel(), ControlTheme.borderSubtle());
+                    g.text(this.font, Component.literal("Live Profile Preview"), rColX + 10, pTop + 8, ControlTheme.TEXT_PRIMARY, false);
+                    UiRenderer.drawBadge(g, this.font, "Sandbox", rColX + rColW - 56, pTop + 6,
+                            ControlTheme.withAlpha(accent, 0.20f), accent);
+
+                    int hx = rColX + 10;
+                    int hy = pTop + 26;
+                    int hw = rColW - 20;
+                    int hh = Math.max(68, pH - 134);
+                    UiRenderer.drawRoundedPanel(g, hx, hy, hw, hh, ControlTheme.bgMain(), accent);
+
+                    for (int i = 0; i < 8; i++) {
+                        g.fill(hx + 8 + i * 7, hy + 8, hx + 13 + i * 7, hy + 13, 0xFF94A3B8);
+                        g.fill(hx + 8 + i * 7, hy + 15, hx + 13 + i * 7, hy + 20, 0xFFEF4444);
+                    }
+                    g.text(this.font, Component.literal("XYZ: -142, 64, 256"), hx + 8, hy + 28, ControlTheme.TEXT_PRIMARY, false);
+                    g.text(this.font, Component.literal("320 FPS  •  24 ms"), hx + 8, hy + 40, accent, false);
+
+                    if (hw >= 180) {
+                        int kx = hx + hw - 58;
+                        int ky = hy + 8;
+                        UiRenderer.drawRoundedPanel(g, kx + 16, ky, 15, 14, ControlTheme.bgCard(), ControlTheme.borderSubtle());
+                        g.text(this.font, Component.literal("W"), kx + 21, ky + 3, ControlTheme.TEXT_PRIMARY, false);
+                        UiRenderer.drawRoundedPanel(g, kx, ky + 16, 15, 14, ControlTheme.bgCard(), ControlTheme.borderSubtle());
+                        g.text(this.font, Component.literal("A"), kx + 5, ky + 19, ControlTheme.TEXT_PRIMARY, false);
+                        UiRenderer.drawRoundedPanel(g, kx + 16, ky + 16, 15, 14, ControlTheme.bgCard(), ControlTheme.borderSubtle());
+                        g.text(this.font, Component.literal("S"), kx + 21, ky + 19, ControlTheme.TEXT_PRIMARY, false);
+                        UiRenderer.drawRoundedPanel(g, kx + 32, ky + 16, 15, 14, ControlTheme.bgCard(), ControlTheme.borderSubtle());
+                        g.text(this.font, Component.literal("D"), kx + 37, ky + 19, ControlTheme.TEXT_PRIMARY, false);
+                    }
+
+                    if (hh >= 96) {
+                        UiRenderer.drawBadge(g, this.font, "Speed II", hx + 8, hy + 56, ControlTheme.withAlpha(accent, 0.22f), accent);
+                        UiRenderer.drawBadge(g, this.font, "Haste I", hx + 64, hy + 56, ControlTheme.withAlpha(ControlTheme.ACCENT_AMBER, 0.22f), ControlTheme.ACCENT_AMBER);
+                        UiRenderer.drawTogglePill(g, this.font, hx + hw - 48, hy + 56, 40, 14, true, accent);
+                    }
+                    if (acfg.showChatOverlay && hh >= 112) {
+                        g.fill(hx + 6, hy + hh - 20, hx + hw - 6, hy + hh - 5, ControlTheme.withAlpha(0xFF000000, 0.55f));
+                        g.text(this.font, Component.literal("[ControlCraft] Theme applied"), hx + 10, hy + hh - 16, ControlTheme.TEXT_SECONDARY, false);
+                    }
+                    g.text(this.font, Component.literal("Env: Game HUD  •  " + ControlTheme.getAccentHex(acfg.accentPreset)),
+                            rColX + 10, pTop + pH - 104, ControlTheme.TEXT_MUTED, false);
+                }
+            }
+            default -> {}
+        }
+        return filtered;
+    }
+
+    private List<KeyMapping> getFilteredKeyMappings() {
+        return cachedFilteredKeys;
+    }
+
+    private List<KeyMapping> computeFilteredKeyMappings() {
+        KeybindManager kmMgr = ControlCraftClient.getKeybindManager();
+        Map<String, List<KeyMapping>> conflicts = kmMgr.detectConflicts();
+        ModConfig cfg = ControlCraftClient.getConfigManager().getConfig();
+        String q = sectionSearchBox != null ? sectionSearchBox.getValue().toLowerCase(Locale.ROOT).trim() : "";
+
+        List<KeyMapping> res = new ArrayList<>();
+        for (KeyMapping km : kmMgr.getAllKeyMappings()) {
+            String keyId = km.saveString();
+            boolean isConf = conflicts.containsKey(keyId);
+            boolean isSeq = cfg.keySequences.containsKey(keyId);
+            if (keyFilter == KeyFilter.CONFLICTING && !isConf) continue;
+            if (keyFilter == KeyFilter.SEQUENCED && !isSeq) continue;
+            if (keyFilter == KeyFilter.UNASSIGNED && !km.isUnbound()) continue;
+            if (!q.isEmpty()) {
+                String name = Component.translatable(km.getName()).getString().toLowerCase(Locale.ROOT);
+                String key = km.getTranslatedKeyMessage().getString().toLowerCase(Locale.ROOT);
+                if (!name.contains(q) && !key.contains(q)) continue;
+            }
+            res.add(km);
+        }
+        return res;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        int accent = ControlTheme.getAccent();
+        ModConfig cfg = ControlCraftClient.getConfigManager().getConfig();
+
+        g.fill(0, 0, this.width, this.height, ControlTheme.bgMain());
+        renderBackgroundEffect(g, cfg.appearance, accent);
+
+        // Top bar & Sidebar
+        g.fill(0, 0, this.width, topBarH, ControlTheme.bgTopbar());
+        g.fill(0, topBarH - 1, this.width, topBarH, ControlTheme.borderSubtle());
+        ResourceAssets.drawIcon(g, ResourceAssets.LOGO, 38, 9);
+        g.text(this.font, Component.literal("CONTROLCRAFT"), 58, 13, accent, false);
+
+        g.fill(0, topBarH, sidebarW, this.height, ControlTheme.bgSidebar());
+        g.fill(sidebarW - 1, topBarH, sidebarW, this.height, ControlTheme.borderSubtle());
+
+        // Sleek Borderless Sidebar Navigation
+        Section[] sections = Section.values();
+        for (int i = 0; i < Math.min(sections.length, sidebarRegions.size()); i++) {
+            Section sec = sections[i];
+            ClickRegion r = sidebarRegions.get(i);
+            boolean isSel = (sec == activeSection);
+            boolean isHov = UiRenderer.isInside(mouseX, mouseY, r.x(), r.y(), r.w(), r.h());
+            boolean isAct = (sec == Section.ENHANCEMENTS && EnhancementRegistry.countEnabled() > 0)
+                    || (sec == Section.HUD && cfg.hud.enabled && !cfg.hud.globalWidgetsHidden);
+            UiRenderer.drawSidebarNavItem(g, this.font, r.x(), r.y(), r.w(), r.h(),
+                    r.label(), isHov, isSel, accent, lastEffectiveCollapsed);
+            int iconX = lastEffectiveCollapsed ? r.x() + (r.w() - 16) / 2 : r.x() + 7;
+            IconPackManager.drawCategoryIcon(g, sec.iconKey, iconX, r.y() + (r.h() - 16) / 2, isHov, isSel, isAct, false, accent);
+        }
+
+        // Draw custom modern buttons (top bar + dashboard quick actions)
+        for (ClickRegion b : modernButtons) {
+            boolean hov = UiRenderer.isInside(mouseX, mouseY, b.x(), b.y(), b.w(), b.h());
+            UiRenderer.drawModernButton(g, this.font, b.x(), b.y(), b.w(), b.h(), b.label(), hov, b.primary(), accent);
+        }
+
+        // Section Header (only reserve right space on Appearance tab where header buttons sit)
+        int rightReserve = (activeSection == Section.APPEARANCE) ? 250 : 0;
+        UiRenderer.drawSectionHeader(g, this.font, activeSection.iconItem, activeSection.title, activeSection.description,
+                contentX, contentY, contentW, accent, rightReserve);
+
+        // Global Search Everywhere Overlay
+        String gq = globalSearchBox != null ? globalSearchBox.getValue().trim() : "";
+        if (!gq.isEmpty()) {
+            renderGlobalSearchResults(g, gq, accent);
+            super.extractRenderState(g, mouseX, mouseY, partialTick);
+            return;
+        }
+
+        renderActiveSectionBody(g, accent);
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    }
+
+    private void renderBackgroundEffect(GuiGraphicsExtractor g, ModConfig.AppearanceConfig acfg, int accent) {
+        if ("GRID_TECH".equals(acfg.backgroundStyle)) {
+            int lineCol = ControlTheme.withAlpha(accent, 0.08f);
+            for (int x = 0; x < this.width; x += 28) g.fill(x, 0, x + 1, this.height, lineCol);
+            for (int y = 0; y < this.height; y += 28) g.fill(0, y, this.width, y + 1, lineCol);
+        } else if ("NEBULA_DARK".equals(acfg.backgroundStyle)) {
+            g.fillGradient(0, 0, this.width, this.height, ControlTheme.withAlpha(ControlTheme.ACCENT_PURPLE, 0.14f), 0x00000000);
+        } else if ("MINIMAL_MESH".equals(acfg.backgroundStyle)) {
+            int dotCol = ControlTheme.withAlpha(0xFFFFFFFF, 0.05f);
+            for (int x = 16; x < this.width; x += 24) {
+                for (int y = 16; y < this.height; y += 24) g.fill(x, y, x + 2, y + 2, dotCol);
+            }
+        }
+        if ("SCANLINE".equals(acfg.animatedThemeEffect) && ControlTheme.animationsEnabled()) {
+            int scanY = (int) ((System.currentTimeMillis() / 18L) % Math.max(1, this.height));
+            g.fill(0, scanY, this.width, scanY + 2, ControlTheme.withAlpha(accent, 0.12f));
+        }
+    }
+
+    private void renderGlobalSearchResults(GuiGraphicsExtractor g, String query, int accent) {
+        List<SearchEntry> matches = getGlobalSearchResults(query);
+        int top = contentY + 30;
+        UiRenderer.drawBeveledPanel(g, contentX, top, contentW, contentH - 36, ControlTheme.bgPanel(), accent);
+        g.text(this.font, Component.literal("Search Everywhere Results (" + matches.size() + ") — Click a result to jump"),
+                contentX + 10, top + 8, accent, false);
+
+        int ry = top + 24;
+        for (int i = 0; i < Math.min(10, matches.size()); i++) {
+            SearchEntry e = matches.get(i);
+            UiRenderer.drawCard(g, contentX + 8, ry, contentW - 16, 24, false, false, accent);
+            UiRenderer.drawBadge(g, this.font, e.categoryTag(), contentX + 14, ry + 5, ControlTheme.withAlpha(accent, 0.25f), accent);
+            g.text(this.font, Component.literal(e.label()), contentX + 92, ry + 7, ControlTheme.TEXT_PRIMARY, false);
+            g.text(this.font, Component.literal(font.plainSubstrByWidth(e.description(), contentW - 310)),
+                    contentX + 290, ry + 7, ControlTheme.TEXT_SECONDARY, false);
+            ry += 28;
+        }
+    }
+
+    private void renderActiveSectionBody(GuiGraphicsExtractor g, int accent) {
+        ModConfig cfg = ControlCraftClient.getConfigManager().getConfig();
+        switch (activeSection) {
+            case OVERVIEW -> {
+                int cardW = (contentW - 18) / 4;
+                UiRenderer.drawStatCard(g, this.font, contentX, contentY + 32, cardW, 50,
+                        "Active Profile", cfg.activeProfile, "Keybinds: " + cfg.activeKeybindProfile, accent);
+                String activeKitName = ControlCraftClient.getKitManager().getKit(cfg.kitSwitching.lastUsedKitId).map(k -> k.name).orElse("None");
+                int totalKits = ControlCraftClient.getKitManager().getAllKitsOrdered().size();
+                UiRenderer.drawStatCard(g, this.font, contentX + cardW + 6, contentY + 32, cardW, 50,
+                        "Active Kit", activeKitName, (totalKits == 1 ? "1 saved kit" : totalKits + " saved kits"), ControlTheme.ACCENT_EMERALD);
+                int confs = cachedConflicts.size();
+                UiRenderer.drawStatCard(g, this.font, contentX + (cardW + 6) * 2, contentY + 32, cardW, 50,
+                        "Key Conflicts", confs + " Shared", confs > 0 ? "Review in Keybinds" : "All clean", confs > 0 ? ControlTheme.WARNING : ControlTheme.SUCCESS);
+                int enhOn = EnhancementRegistry.countEnabled();
+                UiRenderer.drawStatCard(g, this.font, contentX + (cardW + 6) * 3, contentY + 32, cardW, 50,
+                        "Enhancements", enhOn + " Active", (cfg.hud.enabled && !cfg.hud.globalWidgetsHidden ? "HUD ON" : "HUD Hidden"), ControlTheme.ACCENT_VIOLET);
+
+                // Recent Activity panel
+                int actTop = contentY + 152;
+                UiRenderer.drawBeveledPanel(g, contentX, actTop, contentW, contentH - 156, ControlTheme.bgPanel(), ControlTheme.borderSubtle());
+                g.text(this.font, Component.literal("Recent Activity"), contentX + 10, actTop + 8, accent, false);
+                List<ActivityLog.Entry> allLogs = ControlCraftClient.getConfigManager().getActivityLog().getEntries();
+                List<ActivityLog.Entry> logs = allLogs.subList(0, Math.min(6, allLogs.size()));
+                int ly = actTop + 24;
+                for (var entry : logs) {
+                    g.text(this.font, Component.literal("[" + entry.category() + "] " + entry.description()),
+                            contentX + 12, ly, ControlTheme.TEXT_SECONDARY, false);
+                    ly += 14;
+                }
+                if (logs.isEmpty()) {
+                    g.text(this.font, Component.literal("No recent actions yet. Create a Kit or configure a Sequence!"),
+                            contentX + 12, ly, ControlTheme.TEXT_MUTED, false);
+                }
+            }
+            case KIT_MANAGER -> {
+                int listTop = contentY + 72;
+                int listBottom = contentY + contentH - 28;
+                int rowH = 30;
+                int visible = Math.max(1, (listBottom - listTop) / rowH);
+                boolean splitPreview = !showTemplatesView && contentW >= 460;
+                int listW = splitPreview ? (contentW - 196) : contentW;
+                List<Kit> items = showTemplatesView ? ControlCraftClient.getKitManager().getAllTemplatesOrdered() : getFilteredKits();
+                if (items.isEmpty()) {
+                    UiRenderer.drawEmptyState(g, this.font, Items.CHEST, "No Kits Found", "Click '+ New Kit' or 'Starter' to begin.",
+                            contentX + listW / 2, (listTop + listBottom) / 2, accent);
+                } else {
+                    for (int i = 0; i < visible && (i + scrollOffset) < items.size(); i++) {
+                        Kit k = items.get(i + scrollOffset);
+                        int ry = listTop + i * rowH;
+                        boolean isSel = splitPreview && k.id.equals(selectedPreviewKitId);
+                        int catColor = ControlCraftClient.getKitManager().getCategoryColor(k.category, k.categoryColor != 0 ? k.categoryColor : accent);
+                        UiRenderer.drawCard(g, contentX, ry, listW - 8, rowH - 2, false, isSel, catColor);
+                        ItemStack icon = resolveCachedItemIcon(k.iconItemId);
+                        g.item(icon, contentX + 8, ry + 6);
+                        int maxNameW = Math.max(60, listW - (splitPreview ? 160 : 270));
+                        g.text(this.font, Component.literal(font.plainSubstrByWidth(k.name, maxNameW)), contentX + 30, ry + 5, ControlTheme.TEXT_PRIMARY, false);
+                        String meta = k.category + " • " + k.getTotalItemEntries() + " items";
+                        g.text(this.font, Component.literal(font.plainSubstrByWidth(meta, maxNameW)),
+                                contentX + 30, ry + 16, catColor, false);
+                    }
+                    UiRenderer.drawScrollbar(g, contentX + listW - 5, listTop, listBottom - listTop, scrollOffset, visible, items.size(), accent);
+                }
+                if (splitPreview) {
+                    int px = contentX + contentW - 186;
+                    int pw = 186;
+                    int ph = listBottom - listTop;
+                    UiRenderer.drawBeveledPanel(g, px, listTop, pw, ph, ControlTheme.bgPanel(), ControlTheme.borderSubtle());
+                    g.text(this.font, Component.literal("Loadout Preview"), px + 8, listTop + 8, accent, false);
+                    if (selectedPreviewKitId != null) {
+                        ControlCraftClient.getKitManager().getKit(selectedPreviewKitId).ifPresent(sel -> {
+                            int catColor = ControlCraftClient.getKitManager().getCategoryColor(sel.category, sel.categoryColor != 0 ? sel.categoryColor : accent);
+                            g.item(resolveCachedItemIcon(sel.iconItemId), px + 8, listTop + 24);
+                            g.text(this.font, Component.literal(font.plainSubstrByWidth(sel.name, pw - 38)), px + 28, listTop + 24, ControlTheme.TEXT_PRIMARY, false);
+                            g.text(this.font, Component.literal(sel.category + " • " + sel.getTotalItemEntries() + " items"), px + 28, listTop + 35, catColor, false);
+                            if (sel.notes != null && !sel.notes.isBlank()) {
+                                g.text(this.font, Component.literal(font.plainSubstrByWidth(sel.notes, pw - 16)), px + 8, listTop + 50, ControlTheme.TEXT_MUTED, false);
+                            }
+                            // 5x2 mini loadout grid
+                            int gx = px + 8;
+                            int gy = listTop + 66;
+                            int slotSz = 20;
+                            int shown = 0;
+                            for (KitItemEntry entry : sel.hotbar) {
+                                if (shown >= 10) break;
+                                int sx = gx + (shown % 5) * (slotSz + 4);
+                                int sy = gy + (shown / 5) * (slotSz + 4);
+                                UiRenderer.drawVanillaSlot(g, sx, sy, slotSz, false, false, accent);
+                                g.item(resolveCachedItemIcon(entry.itemId), sx + 2, sy + 2);
+                                shown++;
+                            }
+                            while (shown < 10) {
+                                int sx = gx + (shown % 5) * (slotSz + 4);
+                                int sy = gy + (shown / 5) * (slotSz + 4);
+                                UiRenderer.drawVanillaSlot(g, sx, sy, slotSz, false, false, accent);
+                                shown++;
+                            }
+                        });
+                    } else {
+                        g.text(this.font, Component.literal("Select a kit to preview"), px + 8, listTop + 28, ControlTheme.TEXT_MUTED, false);
+                    }
+                }
+            }
+            case KEYBINDS -> {
+                if (keySubTab == KeySubTab.MAP) {
+                    int listTop = contentY + 74;
+                    int rowH = 26;
+                    int visible = Math.max(1, (contentY + contentH - listTop) / rowH);
+                    List<KeyMapping> list = getFilteredKeyMappings();
+                    Map<String, List<KeyMapping>> conflicts = cachedConflicts;
+                    for (int i = 0; i < visible && (i + scrollOffset) < list.size(); i++) {
+                        KeyMapping km = list.get(i + scrollOffset);
+                        int ry = listTop + i * rowH;
+                        boolean isConf = conflicts.containsKey(km.saveString());
+                        UiRenderer.drawCard(g, contentX, ry, contentW - 8, rowH - 2, false, isConf, isConf ? ControlTheme.WARNING : accent);
+                        String act = Component.translatable(km.getName()).getString();
+                        String keyName = km.getTranslatedKeyMessage().getString();
+                        g.text(this.font, Component.literal(font.plainSubstrByWidth(act, contentW - 220)), contentX + 8, ry + 7, ControlTheme.TEXT_PRIMARY, false);
+                        g.text(this.font, Component.literal("[" + keyName + "]"), contentX + contentW - 190, ry + 7, isConf ? ControlTheme.WARNING : accent, false);
+                    }
+                    UiRenderer.drawScrollbar(g, contentX + contentW - 5, listTop, contentY + contentH - listTop, scrollOffset, visible, list.size(), accent);
+                }
+            }
+            case PROFILES -> {
+                List<String> profiles = ControlCraftClient.getConfigManager().listProfiles();
+                int py = contentY + 112;
+                for (int i = 0; i < Math.min(4, profiles.size()); i++) {
+                    String prof = profiles.get(i);
+                    int ry = py + i * 24;
+                    boolean active = prof.equals(cfg.activeProfile);
+                    UiRenderer.drawCard(g, contentX, ry, contentW - 106, 20, false, active, accent);
+                    g.text(this.font, Component.literal(prof + (active ? " (ACTIVE)" : "")), contentX + 8, ry + 6, ControlTheme.TEXT_PRIMARY, false);
+                }
+            }
+            case TOOLS -> {
+                int boxY = contentY + 54;
+                UiRenderer.drawBeveledPanel(g, contentX, boxY, contentW, contentH - 58, ControlTheme.bgPanel(), ControlTheme.borderSubtle());
+                if (toolSubTab == ToolSubTab.CHANGELOG) {
+                    String[] lines = {
+                            "ControlCraft v6.0 — Item Hotkeys, Full Color Studio & 1024px Assets",
+                            "• Vanilla Pause Menu preserved + clickable top-right ControlCraft Logo",
+                            "• Clean 8-Tab Navigation (Enchantments & AI tabs removed)",
+                            "• Dual-Mode Key Sequences (Manual + Automatic non-blocking tick scheduler, loops, conditions)",
+                            "• Custom HUD Editor, Active Kit HUD, Sequence Progress HUD & Quick Kit Wheel",
+                            "• 2-Column Enhancements Grid (20 Fair-Play Categories, All OFF by default)",
+                            "• Kit Clone, Visual Comparison Diff, Randomizer, Notes & Category Colors"
+                    };
+                    for (int i = 0; i < lines.length; i++) {
+                        g.text(this.font, Component.literal(lines[i]), contentX + 10, boxY + 10 + i * 15, i == 0 ? accent : ControlTheme.TEXT_PRIMARY, false);
+                    }
+                } else if (toolSubTab == ToolSubTab.DEPENDENCIES) {
+                    int totalKits = ControlCraftClient.getKitManager().getAllKitsOrdered().size();
+                    int totalSeqs = cfg.keySequences.size();
+                    int totalProfs = cfg.enchantments.customProfiles.size();
+                    int totalRules = cfg.smart.autoSwitchRules.size();
+                    String[] deps = {
+                            "Configuration Dependency Graph:",
+                            "• Active Profile '" + cfg.activeProfile + "' -> Controls " + totalSeqs + " Key Sequences & Theme '" + cfg.appearance.themePreset.getDisplayName() + "'",
+                            "• Kit Switching Mode '" + cfg.kitSwitching.mode.getDisplayName() + "' -> References " + totalKits + " saved Kits",
+                            "• Enchantment Profiles (" + totalProfs + ") -> Reusable across all Kit items",
+                            "• Smart Auto-Switch (" + (cfg.smart.autoProfileSwitchingEnabled ? "ON" : "OFF") + ") -> Evaluates " + totalRules + " priority rules"
+                    };
+                    for (int i = 0; i < deps.length; i++) {
+                        g.text(this.font, Component.literal(deps[i]), contentX + 10, boxY + 10 + i * 16, i == 0 ? accent : ControlTheme.TEXT_SECONDARY, false);
+                    }
+                } else if (toolSubTab == ToolSubTab.DIAGNOSTICS) {
+                    int ty = boxY + 38;
+                    if (lastTestReport == null) {
+                        g.text(this.font, Component.literal("Click 'Run Self-Tests' above to verify Profile Studio, Icon Packs, Kits, Enhancements, Keybinds & Config."),
+                                contentX + 10, ty, ControlTheme.TEXT_SECONDARY, false);
+                    } else {
+                        String summary = "Self-Test Results: " + lastTestReport.passed() + " passed, " + lastTestReport.failed() + " failed";
+                        g.text(this.font, Component.literal(summary), contentX + 10, ty,
+                                lastTestReport.allPassed() ? ControlTheme.SUCCESS : ControlTheme.ERROR, false);
+                        ty += 18;
+                        for (String line : lastTestReport.details()) {
+                            int col = line.startsWith("[PASS]") ? ControlTheme.TEXT_PRIMARY : ControlTheme.ERROR;
+                            g.text(this.font, Component.literal(line), contentX + 12, ty, col, false);
+                            ty += 14;
+                        }
+                    }
+                }
+            }
+            case ENHANCEMENTS -> {
+                int boxY = contentY + 62;
+                UiRenderer.drawBeveledPanel(g, contentX, boxY, contentW, contentH - 66, ControlTheme.bgPanel(), accent);
+                int totalEnh = EnhancementRegistry.getAll().size();
+                int enabledEnh = EnhancementRegistry.countEnabled();
+                int excludedGroups = EnhancementRegistry.EXCLUDED_FEATURES.size();
+                String[] lines = {
+                        "ControlCraft Enhancements — Fair-Play Modular Improvements",
+                        "• 20 organized accordion categories — ALL collapsed by default when opened.",
+                        "• " + totalEnh + " legitimate fair-play enhancements currently available (" + enabledEnh + " enabled).",
+                        "• Every enhancement starts OFF by default and saves independently.",
+                        "• Fair-Play Enforced: " + excludedGroups + " cheat/automation groups intentionally excluded (view in Fair-Play Audit).",
+                        "• Active Keybind Profile: " + cfg.activeKeybindProfile + " | Extra Multi-Keys: " + ControlCraftClient.getMultiKeyBindingManager().countTotalExtraBindings(),
+                        "• Press [HOME] anytime to globally hide/restore all ControlCraft widgets."
+                };
+                for (int i = 0; i < lines.length; i++) {
+                    String fitted = this.font.plainSubstrByWidth(lines[i], Math.max(80, contentW - 24));
+                    g.text(this.font, Component.literal(fitted), contentX + 12, boxY + 12 + i * 16, i == 0 ? accent : ControlTheme.TEXT_SECONDARY, false);
                 }
             }
             case APPEARANCE -> {
@@ -1425,7 +1973,7 @@ public class ControlDashboardScreen extends Screen {
                         g.text(this.font, Component.literal("[ControlCraft] Theme applied"), hx + 10, hy + hh - 16, ControlTheme.TEXT_SECONDARY, false);
                     }
                     g.text(this.font, Component.literal("Env: Game HUD  •  Scale: " + acfg.previewScale + "%"),
-                            rColX + 10, pTop + pH - 58, ControlTheme.TEXT_MUTED, false);
+                            rColX + 10, pTop + pH - 104, ControlTheme.TEXT_MUTED, false);
                 }
             }
             default -> {}
