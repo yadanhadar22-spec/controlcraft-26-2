@@ -1601,7 +1601,6 @@ public class ControlDashboardScreen extends Screen {
         g.text(this.font, Component.literal(font.plainSubstrByWidth(value, w - 16)), x + 8, y + 22, ControlTheme.TEXT_PRIMARY, false);
     }
 
-    @Override
     private void updateColorFromPicker(double mx, double my, boolean isHue) {
         ModConfig.AppearanceConfig acfg = ControlCraftClient.getConfigManager().getConfig().appearance;
         if (isHue) {
@@ -1637,6 +1636,7 @@ public class ControlDashboardScreen extends Screen {
         return super.mouseReleased(event);
     }
 
+    @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
         if (activeSection == Section.APPEARANCE && contentW >= 460) {
             if (svBoxW > 0 && UiRenderer.isInside(event.x(), event.y(), svBoxX, svBoxY, svBoxW, svBoxH)) {
