@@ -112,14 +112,7 @@ public class HudOverlayManager {
         }
         if (!hud.enabled) return;
 
-        // 1. Active Kit Display HUD
-        if (hud.activeKitWidget.visible) {
-            String activeId = configManager.getConfig().kitSwitching.lastUsedKitId;
-            Optional<Kit> activeKit = kitManager.getKit(activeId);
-            if (activeKit.isPresent() || !hud.contextualHudOnly) {
-                renderActiveKitWidget(g, font, hud.activeKitWidget, activeKit.orElse(null), accent);
-            }
-        }
+        // Active Kit HUD permanently removed per user request
 
         // 2. Key Sequence Progress HUD
         if (hud.sequenceProgressWidget.visible && configManager.getConfig().sequenceSettings.highlightActiveSequenceHud) {
@@ -218,19 +211,7 @@ public class HudOverlayManager {
         }
     }
 
-    public static void renderActiveKitWidget(GuiGraphicsExtractor g, Font font, ModConfig.HudWidgetRect rect, Kit kit, int accent) {
-        int catColor = kit != null && kit.categoryColor != 0 ? kit.categoryColor : accent;
-        UiRenderer.drawBeveledPanel(g, rect.x, rect.y, rect.width, rect.height, ControlTheme.withAlpha(ControlTheme.bgPanel(), 0.85f), catColor);
-        g.fill(rect.x + 1, rect.y + 1, rect.x + 4, rect.y + rect.height - 1, catColor);
 
-        ItemStack icon = kit != null ? resolveCachedIcon(kit.iconItemId) : getDefaultChestIcon();
-        g.item(icon, rect.x + 8, rect.y + (rect.height - 16) / 2);
-
-        String title = kit != null ? kit.name : "No Active Kit";
-        String sub = kit != null ? (kit.category + " • " + kit.getTotalItemEntries() + " items") : "Press R or V to equip";
-        g.text(font, Component.literal(font.plainSubstrByWidth(title, rect.width - 34)), rect.x + 28, rect.y + 5, ControlTheme.TEXT_PRIMARY, false);
-        g.text(font, Component.literal(font.plainSubstrByWidth(sub, rect.width - 34)), rect.x + 28, rect.y + 17, ControlTheme.TEXT_SECONDARY, false);
-    }
 
     public static void renderSequenceWidget(GuiGraphicsExtractor g, Font font, ModConfig.HudWidgetRect rect,
                                             KeySequenceManager.ActiveSequenceProgress prog, int accent) {

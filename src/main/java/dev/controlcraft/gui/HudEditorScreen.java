@@ -90,8 +90,6 @@ public class HudEditorScreen extends Screen {
         List<Kit> kits = ControlCraftClient.getKitManager().getAllKitsOrdered();
         Kit sampleKit = kits.isEmpty() ? null : kits.get(0);
 
-        drawEditableBox(g, hud.activeKitWidget, selectedIdx == 0, () ->
-                HudOverlayManager.renderActiveKitWidget(g, this.font, hud.activeKitWidget, sampleKit, ControlTheme.getAccent()));
 
         drawEditableBox(g, hud.sequenceProgressWidget, selectedIdx == 1, () ->
                 HudOverlayManager.renderSequenceWidget(g, this.font, hud.sequenceProgressWidget,

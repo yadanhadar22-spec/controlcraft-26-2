@@ -8,6 +8,7 @@ import java.util.Map;
 public class ModConfig {
     public int schemaVersion = 5;
     public List<ItemHotkeyBinding> itemHotkeys = new ArrayList<>();
+    public boolean controlCraftKeysPaused = false;
     public String activeProfile = "Default";
 
     public PauseMenuConfig pauseMenu = new PauseMenuConfig();

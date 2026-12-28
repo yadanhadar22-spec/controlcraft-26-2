@@ -85,6 +85,13 @@ public class ControlDashboardScreen extends Screen {
     private final List<ClickRegion> modernButtons = new ArrayList<>();
     private final List<ClickRegion> sidebarRegions = new ArrayList<>();
     private boolean lastEffectiveCollapsed = false;
+    private float pickerHue = 0.52f;
+    private float pickerSat = 1.0f;
+    private float pickerBri = 1.0f;
+    private boolean draggingSv = false;
+    private boolean draggingHue = false;
+    private int svBoxX, svBoxY, svBoxW, svBoxH;
+    private int hueBarX, hueBarY, hueBarW, hueBarH;
 
     public ControlDashboardScreen(Screen parent) {
         this(parent, Section.OVERVIEW);
@@ -208,9 +215,13 @@ public class ControlDashboardScreen extends Screen {
                 Minecraft.getInstance().gui.setScreen(new EnhancementsScreen(this))));
 
         int y2 = y + 28;
-        modernButtons.add(new ClickRegion(contentX, y2, bw, 22, "Random Kit", false, () ->
-                ControlCraftClient.getKitManager().pickRandomKit().ifPresent(k ->
-                        ControlCraftClient.getKitSwitchingManager().applyKit(k))));
+        boolean keysPaused = ControlCraftClient.getConfigManager().getConfig().controlCraftKeysPaused;
+        modernButtons.add(new ClickRegion(contentX, y2, bw, 22, keysPaused ? "Keys: PAUSED" : "Keys: ACTIVE", keysPaused, () -> {
+            var c = ControlCraftClient.getConfigManager().getConfig();
+            c.controlCraftKeysPaused = !c.controlCraftKeysPaused;
+            ControlCraftClient.getConfigManager().save();
+            this.init();
+        }));
         modernButtons.add(new ClickRegion(contentX + (bw + gap), y2, bw, 22, "Item Hotkeys", false, () ->
                 Minecraft.getInstance().gui.setScreen(new ItemHotkeysScreen(this))));
         modernButtons.add(new ClickRegion(contentX + (bw + gap) * 2, y2, bw, 22, "Profile Studio", false, () ->
@@ -781,6 +792,10 @@ public class ControlDashboardScreen extends Screen {
     private void initAppearanceWidgets() {
         ModConfig cfg = ControlCraftClient.getConfigManager().getConfig();
         ModConfig.AppearanceConfig acfg = cfg.appearance;
+        float[] hsb = ControlTheme.rgbToHsb(ControlTheme.getAccent());
+        pickerHue = hsb[0];
+        pickerSat = hsb[1];
+        pickerBri = hsb[2];
 
         // Sleek header action buttons (modernButtons — zero grey vanilla boxes)
         int hBtnY = contentY + 1;
@@ -1500,7 +1515,7 @@ public class ControlDashboardScreen extends Screen {
                     int hx = rColX + 10;
                     int hy = pTop + 26;
                     int hw = rColW - 20;
-                    int hh = Math.max(68, pH - 134);
+                    int hh = Math.max(54, pH - 178);
                     UiRenderer.drawRoundedPanel(g, hx, hy, hw, hh, ControlTheme.bgMain(), accent);
 
                     for (int i = 0; i < 8; i++) {
@@ -1532,8 +1547,48 @@ public class ControlDashboardScreen extends Screen {
                         g.fill(hx + 6, hy + hh - 20, hx + hw - 6, hy + hh - 5, ControlTheme.withAlpha(0xFF000000, 0.55f));
                         g.text(this.font, Component.literal("[ControlCraft] Theme applied"), hx + 10, hy + hh - 16, ControlTheme.TEXT_SECONDARY, false);
                     }
-                    g.text(this.font, Component.literal("Env: Game HUD  •  " + ControlTheme.getAccentHex(acfg.accentPreset)),
-                            rColX + 10, pTop + pH - 104, ControlTheme.TEXT_MUTED, false);
+                    // Interactive 2D Color Picker (PowerPoint-style Spectrum + Hue Bar)
+                    int pkTop = hy + hh + 6;
+                    int pkH = Math.max(26, (pTop + pH - 98) - pkTop);
+                    hueBarW = 14;
+                    svBoxX = hx;
+                    svBoxY = pkTop;
+                    svBoxW = Math.max(48, hw - hueBarW - 6);
+                    svBoxH = pkH;
+                    hueBarX = svBoxX + svBoxW + 6;
+                    hueBarY = pkTop;
+                    hueBarH = pkH;
+
+                    // Draw SV spectrum grid (fast coarse-stepped smooth fill)
+                    int step = 4;
+                    for (int sy = 0; sy < svBoxH; sy += step) {
+                        float bri = 1.0f - (sy / (float) Math.max(1, svBoxH - 1));
+                        for (int sx = 0; sx < svBoxW; sx += step) {
+                            float sat = sx / (float) Math.max(1, svBoxW - 1);
+                            int col = ControlTheme.hsbToRgb(pickerHue, sat, bri);
+                            g.fill(svBoxX + sx, svBoxY + sy,
+                                    Math.min(svBoxX + svBoxW, svBoxX + sx + step),
+                                    Math.min(svBoxY + svBoxH, svBoxY + sy + step), col);
+                        }
+                    }
+                    UiRenderer.drawPanel(g, svBoxX, svBoxY, svBoxW, svBoxH, 0x00000000, ControlTheme.borderFocus());
+                    // Crosshair cursor
+                    int cx = svBoxX + (int) (pickerSat * Math.max(1, svBoxW - 1));
+                    int cy = svBoxY + (int) ((1.0f - pickerBri) * Math.max(1, svBoxH - 1));
+                    g.fill(cx - 3, cy - 3, cx + 4, cy + 4, 0xFF000000);
+                    g.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFFFFFFFF);
+                    g.fill(cx - 1, cy - 1, cx + 2, cy + 2, ControlTheme.hsbToRgb(pickerHue, pickerSat, pickerBri));
+
+                    // Draw vertical Rainbow Hue bar
+                    int hStep = 2;
+                    for (int hy2 = 0; hy2 < hueBarH; hy2 += hStep) {
+                        float hh2 = hy2 / (float) Math.max(1, hueBarH - 1);
+                        int hCol = ControlTheme.hsbToRgb(hh2, 1.0f, 1.0f);
+                        g.fill(hueBarX, hueBarY + hy2, hueBarX + hueBarW, Math.min(hueBarY + hueBarH, hueBarY + hy2 + hStep), hCol);
+                    }
+                    UiRenderer.drawPanel(g, hueBarX, hueBarY, hueBarW, hueBarH, 0x00000000, ControlTheme.borderFocus());
+                    int hMarkY = hueBarY + (int) (pickerHue * Math.max(1, hueBarH - 1));
+                    g.fill(hueBarX - 1, hMarkY - 1, hueBarX + hueBarW + 1, hMarkY + 2, 0xFFFFFFFF);
                 }
             }
             default -> {}
@@ -1547,7 +1602,56 @@ public class ControlDashboardScreen extends Screen {
     }
 
     @Override
+    private void updateColorFromPicker(double mx, double my, boolean isHue) {
+        ModConfig.AppearanceConfig acfg = ControlCraftClient.getConfigManager().getConfig().appearance;
+        if (isHue) {
+            pickerHue = (float) Math.max(0.0, Math.min(1.0, (my - hueBarY) / Math.max(1.0, hueBarH - 1)));
+        } else {
+            pickerSat = (float) Math.max(0.0, Math.min(1.0, (mx - svBoxX) / Math.max(1.0, svBoxW - 1)));
+            pickerBri = (float) Math.max(0.0, Math.min(1.0, 1.0 - (my - svBoxY) / Math.max(1.0, svBoxH - 1)));
+        }
+        int rgb = ControlTheme.hsbToRgb(pickerHue, pickerSat, pickerBri);
+        String hex = String.format("#%06X", (rgb & 0x00FFFFFF));
+        acfg.customAccentHex = hex;
+        acfg.accentPreset = "CUSTOM";
+        if (customHexBox != null) customHexBox.setValue(hex);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (activeSection == Section.APPEARANCE && (draggingSv || draggingHue)) {
+            updateColorFromPicker(event.x(), event.y(), draggingHue);
+            return true;
+        }
+        return super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingSv || draggingHue) {
+            draggingSv = false;
+            draggingHue = false;
+            ControlCraftClient.getConfigManager().save();
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
     public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
+        if (activeSection == Section.APPEARANCE && contentW >= 460) {
+            if (svBoxW > 0 && UiRenderer.isInside(event.x(), event.y(), svBoxX, svBoxY, svBoxW, svBoxH)) {
+                pushAppearanceUndo();
+                draggingSv = true;
+                updateColorFromPicker(event.x(), event.y(), false);
+                return true;
+            }
+            if (hueBarW > 0 && UiRenderer.isInside(event.x(), event.y(), hueBarX, hueBarY, hueBarW, hueBarH)) {
+                pushAppearanceUndo();
+                draggingHue = true;
+                updateColorFromPicker(event.x(), event.y(), true);
+                return true;
+            }
+        }
         for (ClickRegion r : sidebarRegions) {
             if (UiRenderer.isInside(event.x(), event.y(), r.x(), r.y(), r.w(), r.h())) {
                 r.action().run();

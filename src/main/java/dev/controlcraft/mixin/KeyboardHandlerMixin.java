@@ -15,6 +15,7 @@ public class KeyboardHandlerMixin {
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void controlcraft$onKeyPress(long window, int action, KeyEvent event, CallbackInfo ci) {
         if (ControlCraftClient.getKeySequenceManager() == null) return;
+        if (ControlCraftClient.getConfigManager() != null && ControlCraftClient.getConfigManager().getConfig().controlCraftKeysPaused) return;
         if (action == GLFW.GLFW_PRESS || action == GLFW.GLFW_RELEASE) {
             InputConstants.Key key = InputConstants.getKey(event);
             boolean isDown = action == GLFW.GLFW_PRESS;

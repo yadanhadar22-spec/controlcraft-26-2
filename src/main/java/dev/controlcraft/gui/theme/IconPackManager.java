@@ -63,20 +63,16 @@ public final class IconPackManager {
 
     public static void drawCategoryIcon(GuiGraphicsExtractor g, String categoryKey, int x, int y, IconPack pack,
                                         boolean hovered, boolean selected, boolean active, boolean disabled, int accent) {
-        if (selected) {
-            g.fill(x - 2, y - 2, x + 18, y + 18, ControlTheme.withAlpha(accent, 0.25f));
-            g.fill(x - 2, y - 2, x + 18, y - 1, accent);
-        } else if (hovered) {
-            g.fill(x - 2, y - 2, x + 18, y + 18, ControlTheme.withAlpha(0xFFFFFFFF, 0.10f));
-        }
-
         Identifier tex = getCategoryIcon(categoryKey, pack);
+        // Clean high-res icon draw without boxy square background
         g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, 0.0f, 0.0f, 16, 16, 16, 16);
 
         if (disabled) {
             g.fill(x, y, x + 16, y + 16, 0x99000000);
         } else if (active) {
-            g.fill(x + 12, y + 12, x + 16, y + 16, ControlTheme.SUCCESS);
+            // Subtle crisp active indicator dot (rounded look)
+            g.fill(x + 13, y + 12, x + 16, y + 15, ControlTheme.SUCCESS);
+            g.fill(x + 12, y + 13, x + 17, y + 14, ControlTheme.SUCCESS);
         }
     }
 

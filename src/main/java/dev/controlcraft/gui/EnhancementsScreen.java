@@ -29,6 +29,8 @@ public class EnhancementsScreen extends Screen {
     private final Screen parent;
     private final Set<String> expandedCategories = new LinkedHashSet<>(); // ALL collapsed by default!
     private EditBox searchBox;
+    private enum FilterMode { ALL, ENABLED, DISABLED }
+    private FilterMode filterMode = FilterMode.ALL;
     private boolean showExcludedView = false;
     private int scrollOffset = 0;
 
@@ -43,7 +45,7 @@ public class EnhancementsScreen extends Screen {
 
     private boolean isTwoColumnGridMode() {
         String q = searchBox != null ? searchBox.getValue().trim() : "";
-        return expandedCategories.isEmpty() && q.isEmpty() && this.width >= 480;
+        return expandedCategories.isEmpty() && q.isEmpty() && filterMode == FilterMode.ALL && this.width >= 480;
     }
 
     @Override
@@ -61,6 +63,18 @@ public class EnhancementsScreen extends Screen {
             this.init();
         });
         this.addRenderableWidget(searchBox);
+
+        String filterLabel = switch (filterMode) {
+            case ALL -> "Filter: All";
+            case ENABLED -> "Filter: ON Only";
+            case DISABLED -> "Filter: OFF Only";
+        };
+        this.addRenderableWidget(Button.builder(Component.literal(filterLabel), btn -> {
+            FilterMode[] vals = FilterMode.values();
+            filterMode = vals[(filterMode.ordinal() + 1) % vals.length];
+            scrollOffset = 0;
+            this.init();
+        }).bounds(this.width - 404, 7, 90, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal(showExcludedView ? "Back to List" : "Fair-Play Audit"), btn -> {
             showExcludedView = !showExcludedView;
@@ -184,11 +198,14 @@ public class EnhancementsScreen extends Screen {
         List<Row> rows = new ArrayList<>();
         for (CategoryDef cat : EnhancementRegistry.getCategories()) {
             List<EnhancementDef> items = EnhancementRegistry.getByCategory(cat.id());
-            if (!q.isEmpty()) {
+            if (!q.isEmpty() || filterMode != FilterMode.ALL) {
                 List<EnhancementDef> matching = new ArrayList<>();
-                boolean catMatches = cat.name().toLowerCase(Locale.ROOT).contains(q)
+                boolean catMatches = q.isEmpty() || cat.name().toLowerCase(Locale.ROOT).contains(q)
                         || cat.description().toLowerCase(Locale.ROOT).contains(q);
                 for (EnhancementDef d : items) {
+                    boolean isOn = EnhancementRegistry.isEnabled(d.id());
+                    if (filterMode == FilterMode.ENABLED && !isOn) continue;
+                    if (filterMode == FilterMode.DISABLED && isOn) continue;
                     if (catMatches || d.name().toLowerCase(Locale.ROOT).contains(q)
                             || d.description().toLowerCase(Locale.ROOT).contains(q)) {
                         matching.add(d);

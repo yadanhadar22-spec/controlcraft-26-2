@@ -15,6 +15,7 @@ public class MouseHandlerMixin {
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void controlcraft$onMousePress(long window, MouseButtonInfo buttonInfo, int action, CallbackInfo ci) {
         if (ControlCraftClient.getKeySequenceManager() == null) return;
+        if (ControlCraftClient.getConfigManager() != null && ControlCraftClient.getConfigManager().getConfig().controlCraftKeysPaused) return;
         if (action == GLFW.GLFW_PRESS || action == GLFW.GLFW_RELEASE) {
             InputConstants.Key key = InputConstants.Type.MOUSE.getOrCreate(buttonInfo.button());
             boolean isDown = action == GLFW.GLFW_PRESS;

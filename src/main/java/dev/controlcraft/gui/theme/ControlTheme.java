@@ -262,4 +262,16 @@ public final class ControlTheme {
         int b = (int) (b1 + (b2 - b1) * t);
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
+
+    public static int hsbToRgb(float h, float s, float b) {
+        int rgb = java.awt.Color.HSBtoRGB(h, Math.max(0f, Math.min(1f, s)), Math.max(0f, Math.min(1f, b)));
+        return 0xFF000000 | (rgb & 0x00FFFFFF);
+    }
+
+    public static float[] rgbToHsb(int argb) {
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+        return java.awt.Color.RGBtoHSB(r, g, b, null);
+    }
 }
