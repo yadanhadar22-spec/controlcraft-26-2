@@ -1,0 +1,42 @@
+{
+  "locale": "ru_ru",
+  "displayName": "Русский (ru_ru)",
+  "complete": false,
+  "chapters": [
+    {
+      "number": 1,
+      "id": "initialization",
+      "title": "Инициализация системы и основы архитектуры",
+      "summary": "Как ControlCraft запускается на Fabric для Minecraft 26.2, сохраняет ванильное поведение по умолчанию и строго соблюдает правила Fair-Play.",
+      "primaryRoute": "route:dashboard",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch1-ru-intro",
+          "heading": "1.1 Основной принцип: улучшение без разрушения",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "ControlCraft — это клиентский мод качества жизни (Quality of Life) и глубокой настройки интерфейса для Minecraft 26.2 на Fabric. Меню открывается клавишей C, HOME скрывает и возвращает все виджеты, уведомления по умолчанию выключены, а все 182 улучшения в 20 категориях начинаются свернутыми и выключенными."
+            },
+            {
+              "type": "P",
+              "text": "Никаких читов, автокликеров или AI-подсистем нет. Item Hotkeys выбирает только существующий предмет в слотах хотбара (0–8) без автоматического использования."
+            },
+            {
+              "type": "LINK",
+              "text": "Открыть диагностику (Diagnostics)",
+              "route": "route:tools.diagnostics"
+            },
+            {
+              "type": "LINK",
+              "text": "Открыть круговой цветовой круг",
+              "route": "route:appearance.color_wheel"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

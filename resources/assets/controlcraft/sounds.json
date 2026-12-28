@@ -1,0 +1,26 @@
+{
+  "kit_switch": {
+    "category": "master",
+    "sounds": [
+      "controlcraft:kit_switch"
+    ]
+  },
+  "ui_click": {
+    "category": "master",
+    "sounds": [
+      "controlcraft:ui_click"
+    ]
+  },
+  "sequence_step": {
+    "category": "master",
+    "sounds": [
+      "controlcraft:sequence_step"
+    ]
+  },
+  "error_tone": {
+    "category": "master",
+    "sounds": [
+      "controlcraft:error_tone"
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "id": "starter_builder",
+  "name": "Master Builder",
+  "description": "Essential building blocks, scaffolding, and silk-touch tools",
+  "category": "Building",
+  "iconItemId": "minecraft:oak_planks",
+  "favorite": false,
+  "tags": [
+    "building",
+    "creative"
+  ],
+  "hotbar": [
+    {
+      "slot": 0,
+      "itemId": "minecraft:diamond_pickaxe",
+      "count": 1,
+      "enchantments": {
+        "minecraft:efficiency": 4
+      }
+    },
+    {
+      "slot": 1,
+      "itemId": "minecraft:diamond_axe",
+      "count": 1,
+      "enchantments": {
+        "minecraft:efficiency": 4
+      }
+    },
+    {
+      "slot": 2,
+      "itemId": "minecraft:stone_bricks",
+      "count": 64
+    },
+    {
+      "slot": 3,
+      "itemId": "minecraft:oak_planks",
+      "count": 64
+    },
+    {
+      "slot": 4,
+      "itemId": "minecraft:glass",
+      "count": 64
+    },
+    {
+      "slot": 5,
+      "itemId": "minecraft:scaffolding",
+      "count": 64
+    },
+    {
+      "slot": 8,
+      "itemId": "minecraft:torch",
+      "count": 64
+    }
+  ],
+  "armor": [],
+  "offhand": {
+    "slot": 0,
+    "itemId": "minecraft:lantern",
+    "count": 16
+  }
+}

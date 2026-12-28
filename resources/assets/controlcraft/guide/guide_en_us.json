@@ -1,0 +1,3079 @@
+{
+  "locale": "en_us",
+  "displayName": "English (US) — Master",
+  "complete": true,
+  "chapters": [
+    {
+      "number": 1,
+      "id": "initialization",
+      "title": "System Initialization & Architectural Fundamentals",
+      "summary": "How ControlCraft starts inside Fabric for Minecraft 26.2, preserves vanilla behavior by default, isolates client-side storage, and enforces strict fair-play design boundaries.",
+      "primaryRoute": "route:dashboard",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch1-1",
+          "heading": "1.1 Core Philosophy and Non-Destructive Design",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "ControlCraft is a client-side Quality of Life and interface customization modification engineered for Minecraft 26.2 on Fabric Loader 0.19.5 and Fabric API 0.161.2+26.2. Its foundational principle is additive empowerment: installing ControlCraft must never unexpectedly alter vanilla gameplay mechanics, silently overwrite existing keybinds, spam side-screen notifications, or introduce any form of unfair automation or artificial intelligence."
+            },
+            {
+              "type": "P",
+              "text": "Every major subsystem inside ControlCraft is architected with clean boundaries so you can customize one domain without accidentally breaking another. Configuration persistence, item kit loadouts, keybind profiles, fair-play enhancements, HUD widget placement, visual appearance styling, and in-game technical documentation each operate through dedicated managers and strongly typed data structures."
+            },
+            {
+              "type": "P",
+              "text": "During client startup in ControlCraftClient.onInitializeClient, the modification initializes sound registrations, loads the primary JSON configuration from disk with automatic recovery guards, prepares the notification queue with side toasts disabled by default, loads existing item kits from your local kits directory, constructs the keybind and item hotkey engines, registers the HUD overlay renderer, and attaches clean Fabric lifecycle hooks for client ticks and world disconnections."
+            },
+            {
+              "type": "TIP",
+              "text": "To verify that your installation initialized cleanly without corrupted configuration files, open Info & Tools and inspect the Diagnostics and Self-Test panel."
+            },
+            {
+              "type": "LINK",
+              "text": "Open Diagnostics & Self-Test",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch1-2",
+          "heading": "1.2 Default Safe State Upon First Launch",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "A first-time installation of ControlCraft intentionally starts in a calm, predictable, and vanilla-respecting state. The primary dashboard opens with the C key, which can be rebound freely through Minecraft's standard Controls menu or inside Keybinds & Auto. Side-screen toast notifications initialize strictly OFF so the interface never interrupts building, exploration, or competitive matches unless you explicitly enable alerts."
+            },
+            {
+              "type": "P",
+              "text": "Inside the Enhancements tab, all twenty functional categories render collapsed by default and every individual enhancement starts in the OFF position. This prevents visual clutter and guarantees zero unrequested changes to HUD readouts, timers, or utility cues. You enable only the specific tools that match your playstyle."
+            },
+            {
+              "type": "P",
+              "text": "Similarly, the vanilla Minecraft Escape pause menu remains preserved by default. ControlCraft places only a subtle logo shortcut button in the top-right corner of the pause screen so you can reach your dashboard quickly without shifting or hiding Mojang's standard Return to Game, Advancements, Options, or Disconnect buttons."
+            },
+            {
+              "type": "DIAGRAM",
+              "text": "+------------------------------------------------------+\n| ControlCraft Startup Sequence (Client Side Only)     |\n+------------------------------------------------------+\n  1. Register Sounds & Load config/controlcraft/*.json\n  2. Initialize NotificationManager (toasts = OFF)\n  3. Load Legacy Item Kits & Starter Templates\n  4. Initialize Keybind, Sequence & Item Hotkey Engines\n  5. Register Fair-Play HUD Renderer (HOME ready)\n  6. Attach Screen Events & Disconnect Safety Cleanup\n+------------------------------------------------------+"
+            }
+          ]
+        },
+        {
+          "id": "ch1-3",
+          "heading": "1.3 Local Storage Directory Structure",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "All ControlCraft files live inside your Minecraft instance's standard configuration folder under config/controlcraft/. Separating data into focused subdirectories protects your saved setups from accidental overwrite and simplifies manual backups when migrating between Minecraft instances or machines."
+            },
+            {
+              "type": "CODE",
+              "text": "config/controlcraft/\n  controlcraft.json          (Active global configuration)\n  profiles/                  (Named Global Settings Configurations)\n  keybind_profiles/          (Independent Keybind Profiles)\n  kits/                      (Legacy Inventory Item Kits)\n  backups/                   (Timestamped automatic recovery backups)\n  backgrounds/               (Optional local background textures)"
+            },
+            {
+              "type": "P",
+              "text": "Whenever you overwrite, load, delete, or reset a Global Settings Configuration through the Settings Profiles manager, ControlCraft automatically writes a timestamped recovery snapshot into the backups directory first. If a JSON file is ever truncated by a sudden power loss or malformed manual edit, the configuration loader detects the parse failure, logs a warning, and recovers gracefully rather than crashing Minecraft."
+            },
+            {
+              "type": "STEP",
+              "text": "Launch Minecraft 26.2 with Fabric Loader and confirm ControlCraft loads cleanly.",
+              "stepNumber": 1
+            },
+            {
+              "type": "STEP",
+              "text": "Press C in-game or click the ControlCraft logo button in the top-right corner of the Escape pause menu.",
+              "stepNumber": 2
+            },
+            {
+              "type": "STEP",
+              "text": "Verify on the Dashboard that ControlCraft keys show ACTIVE and check any shared keybind warnings.",
+              "stepNumber": 3
+            },
+            {
+              "type": "STEP",
+              "text": "Open Global Settings Configurations and save a named baseline snapshot such as My Main Configuration.",
+              "stepNumber": 4
+            },
+            {
+              "type": "STEP",
+              "text": "Visit the Circular Color Wheel Studio to personalize accent colors, opacity, and UI targets.",
+              "stepNumber": 5
+            },
+            {
+              "type": "LINK",
+              "text": "Open Global Settings Configurations",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch1-deep-topic",
+          "heading": "1.4 Client Bootstrap & Safety",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 1, understanding client bootstrap & safety helps you operate ControlCraft with long-term reliability and clarity. During early client initialization ControlCraft verifies its configuration directory tree, migrates missing JSON properties with conservative defaults, instantiates dedicated subsystem managers without static item-stack allocations that could crash before registries finish bootstrapping, and keeps Fabric event registration strictly idempotent so reloading worlds never duplicates listeners."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for client bootstrap & safety: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to client bootstrap & safety: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on client bootstrap & safety: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch1-angle-1",
+          "heading": "1.5 Architecture Deep Dive — System Initialization",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 1 (Client Bootstrap & Safety): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Client Bootstrap & Safety",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch1-angle-2",
+          "heading": "1.6 PvP & Competitive Playstyle Guide — System Initialization",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 1 (Client Bootstrap & Safety): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Client Bootstrap & Safety",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch1-angle-3",
+          "heading": "1.7 Survival & Building Playstyle Guide — System Initialization",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 1 (Client Bootstrap & Safety): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Client Bootstrap & Safety",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch1-angle-4",
+          "heading": "1.8 Creator & Streamer Playstyle Guide — System Initialization",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 1 (Client Bootstrap & Safety): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Client Bootstrap & Safety",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch1-angle-5",
+          "heading": "1.9 Accessibility & Readability Guide — System Initialization",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 1 (Client Bootstrap & Safety): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Client Bootstrap & Safety",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch1-angle-6",
+          "heading": "1.10 Performance & Laptop Efficiency Guide — System Initialization",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 1 (Client Bootstrap & Safety): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Client Bootstrap & Safety",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch1-angle-7",
+          "heading": "1.11 Common Mistakes & Quick Prevention — System Initialization",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 1 (Client Bootstrap & Safety): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Client Bootstrap & Safety",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch1-angle-8",
+          "heading": "1.12 Troubleshooting & Verification Checklist — System Initialization",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 1 (Client Bootstrap & Safety): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Client Bootstrap & Safety",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch1-angle-9",
+          "heading": "1.13 Backup & Long-Term Hygiene Strategy — System Initialization",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 1 (Client Bootstrap & Safety): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Client Bootstrap & Safety",
+              "route": "route:dashboard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "id": "navigation",
+      "title": "Master Navigation & Dashboard Operations",
+      "summary": "Understanding the eight-tab workspace, collapsible sidebar, global instant search bar, top-bar Help shortcut, bidirectional route links, and Dashboard telemetry controls.",
+      "primaryRoute": "route:dashboard",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch2-1",
+          "heading": "2.1 The Eight-Tab Navigation Architecture",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "ControlCraft organizes its entire feature set into eight clearly separated primary tabs inside the main dashboard sidebar: Dashboard, Kit Manager, Keybinds & Auto, Enhancements, HUD & Interface, Profiles & Config, Appearance & Themes, and Info & Tools. Enchantment editing and deprecated experimental assistant panels are intentionally absent from the sidebar to keep navigation focused, crisp, and fast."
+            },
+            {
+              "type": "P",
+              "text": "On high-resolution displays, the sidebar expands to display crisp 512x512 category icons paired with readable tab titles. Below 560 scaled pixels wide, ControlCraft automatically collapses the sidebar into a compact icon rail so the main content area never gets crushed or overlaps buttons. You can also toggle it manually with the arrow button in the top-left header bar."
+            },
+            {
+              "type": "P",
+              "text": "The Search everywhere field in the top-right header continuously indexes core ControlCraft sections, settings workflows, enhancement module names and descriptions, saved item kits, and registered keybinds. Typing a single keyword such as color, backup, hotbar, wheel, or conflict surfaces direct jump results across the entire mod with zero network calls and zero frame lag."
+            },
+            {
+              "type": "P",
+              "text": "Clicking the ? Help button in the Dashboard header bar opens the Help & Guide Center directly to the chapter matching your currently open tab. Conversely, clicking any Open Setting button inside a guide chapter jumps straight back to the exact target screen via immutable GuideRoute identifiers that never break across translations."
+            },
+            {
+              "type": "TIP",
+              "text": "Use the Keys: ACTIVE / PAUSED toggle on the Dashboard whenever you want to pause ControlCraft key triggers temporarily without losing any saved assignments."
+            },
+            {
+              "type": "LINK",
+              "text": "Go to Dashboard",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch2-2",
+          "heading": "2.2 Complete Tab-by-Tab Guided Tour",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "H3",
+              "text": "Tab 1 — Dashboard Overview"
+            },
+            {
+              "type": "P",
+              "text": "Displays active Global Settings Configuration, keybind conflict badge, Keys ACTIVE/PAUSED switch, active enhancements counter out of 182, and one-click Quick Actions reaching Item Hotkeys, Settings Configs, Minecraft Key Binds, and Widget Visibility."
+            },
+            {
+              "type": "H3",
+              "text": "Tab 2 — Kit Manager"
+            },
+            {
+              "type": "P",
+              "text": "Preserves your standalone Minecraft Item Kit library completely intact with starter templates, custom kit creation, categories, favorites, cloning, notes, side-by-side comparison, and fast lazy-loaded item previews."
+            },
+            {
+              "type": "H3",
+              "text": "Tab 3 — Keybinds & Auto"
+            },
+            {
+              "type": "P",
+              "text": "Centralizes Keybind Profiles initialized as copies of Default, manual 1-to-1 multi-key forwarding, custom numeric millisecond sequence delays, conflict detection with safe preview cleanup, and the fair-play registry-backed Item Hotkeys engine."
+            },
+            {
+              "type": "H3",
+              "text": "Tab 4 — Enhancements"
+            },
+            {
+              "type": "P",
+              "text": "Houses twenty cleanly separated accordion categories containing 182 fair-play quality-of-life modules. Every category initializes collapsed and every module initializes OFF by default, paired with All / ON Only / OFF Only filtering."
+            },
+            {
+              "type": "H3",
+              "text": "Tab 5 — HUD & Interface"
+            },
+            {
+              "type": "P",
+              "text": "Controls the global HOME hide/restore hotkey, interactive drag-and-position HUD Editor with screen-edge guards, layout presets, and optional side-screen toast notification controls that strictly initialize OFF by default."
+            },
+            {
+              "type": "H3",
+              "text": "Tab 6 — Profiles & Config"
+            },
+            {
+              "type": "P",
+              "text": "Provides explicit separation between Global Settings Configurations, Item Kits, Keybind Profiles, and Visual Themes, launching both SettingsProfilesScreen and Profile Studio."
+            },
+            {
+              "type": "H3",
+              "text": "Tab 7 — Appearance & Themes"
+            },
+            {
+              "type": "P",
+              "text": "Combines nine curated base themes, twelve rapid accent presets, custom #RRGGBB HEX entry, Undo/Redo history, background textures and subtle effects, corner geometry, border thickness, three 512x512 icon packs, live preview, and direct launch into the 360-degree Circular Color Wheel Studio."
+            },
+            {
+              "type": "H3",
+              "text": "Tab 8 — Info & Tools"
+            },
+            {
+              "type": "P",
+              "text": "Delivers configuration validation, built-in regression self-tests, changelog visibility, version diagnostics, backup guidance, and direct access to this twelve-chapter deep-linked Help & Guide Center."
+            },
+            {
+              "type": "LINK",
+              "text": "Open Help & Guide Center",
+              "route": "route:help.center"
+            }
+          ]
+        },
+        {
+          "id": "ch2-deep-topic",
+          "heading": "2.3 Responsive Layout Metrics",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 2, understanding responsive layout metrics helps you operate ControlCraft with long-term reliability and clarity. Every ControlCraft screen computes panel coordinates dynamically from the active scaled window width and height inside `init()`. Minimum widths prevent text labels from colliding over adjacent buttons, long descriptions truncate gracefully using Font.plainSubstrByWidth, and scrolling regions apply hardware scissor clipping cleanly so overflow content never bleeds across headers or footers."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for responsive layout metrics: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to responsive layout metrics: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on responsive layout metrics: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch2-angle-1",
+          "heading": "2.4 Architecture Deep Dive — Master Navigation",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 2 (Responsive Layout Metrics): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Responsive Layout Metrics",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch2-angle-2",
+          "heading": "2.5 PvP & Competitive Playstyle Guide — Master Navigation",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 2 (Responsive Layout Metrics): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Responsive Layout Metrics",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch2-angle-3",
+          "heading": "2.6 Survival & Building Playstyle Guide — Master Navigation",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 2 (Responsive Layout Metrics): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Responsive Layout Metrics",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch2-angle-4",
+          "heading": "2.7 Creator & Streamer Playstyle Guide — Master Navigation",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 2 (Responsive Layout Metrics): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Responsive Layout Metrics",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch2-angle-5",
+          "heading": "2.8 Accessibility & Readability Guide — Master Navigation",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 2 (Responsive Layout Metrics): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Responsive Layout Metrics",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch2-angle-6",
+          "heading": "2.9 Performance & Laptop Efficiency Guide — Master Navigation",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 2 (Responsive Layout Metrics): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Responsive Layout Metrics",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch2-angle-7",
+          "heading": "2.10 Common Mistakes & Quick Prevention — Master Navigation",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 2 (Responsive Layout Metrics): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Responsive Layout Metrics",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch2-angle-8",
+          "heading": "2.11 Troubleshooting & Verification Checklist — Master Navigation",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 2 (Responsive Layout Metrics): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Responsive Layout Metrics",
+              "route": "route:dashboard"
+            }
+          ]
+        },
+        {
+          "id": "ch2-angle-9",
+          "heading": "2.12 Backup & Long-Term Hygiene Strategy — Master Navigation",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 2 (Responsive Layout Metrics): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Responsive Layout Metrics",
+              "route": "route:dashboard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "id": "kits-and-configs",
+      "title": "Inventory Item Kits & Settings Persistence Architecture",
+      "summary": "Clear separation between Minecraft Item Kits, Keybind Profiles, Visual Themes, and complete Global Settings Configurations, plus save, load, duplicate, rename, compare, backup, and JSON/Base64 workflows.",
+      "primaryRoute": "route:config.profiles",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch3-1",
+          "heading": "3.1 Keeping Four Systems Clearly Separated",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "To eliminate confusion and guarantee that loading a visual theme never accidentally wipes your hotkeys or item loadouts, ControlCraft strictly isolates four distinct storage systems: Minecraft Item Kits for legitimate inventory loadouts, Keybind Profiles for control mappings, Visual Profiles for aesthetic styling, and Global Settings Configurations for capturing your complete active ControlCraft state."
+            },
+            {
+              "type": "WARN",
+              "text": "Item Kits are purely organizational and visual planning tools. ControlCraft never spawns free items, alters server-side inventories, or grants equipment you do not legitimately possess."
+            },
+            {
+              "type": "LINK",
+              "text": "Open Global Settings Configurations",
+              "route": "route:config.profiles"
+            },
+            {
+              "type": "LINK",
+              "text": "Open Kit Manager",
+              "route": "route:kits.manager"
+            }
+          ]
+        },
+        {
+          "id": "ch3-2",
+          "heading": "3.2 Full Lifecycle Controls & JSON/Base64 Import/Export",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "STEP",
+              "text": "Enter a clear profile name such as My Main Configuration, PvP Interface, or Building Interface.",
+              "stepNumber": 1
+            },
+            {
+              "type": "STEP",
+              "text": "Click Save As New to serialize the entire current ModConfig state with an automatic recovery backup written first.",
+              "stepNumber": 2
+            },
+            {
+              "type": "STEP",
+              "text": "Select any saved entry and click Load Selected to hot-swap your active setup immediately without restarting Minecraft.",
+              "stepNumber": 3
+            },
+            {
+              "type": "STEP",
+              "text": "Use Overwrite, Rename, Duplicate, or Delete (with modal confirmation) to manage your library safely.",
+              "stepNumber": 4
+            },
+            {
+              "type": "STEP",
+              "text": "Press Compare to inspect a line-by-line diff against another saved configuration, or use Copy JSON Export / Copy Base64 / Import Clipboard to share setups cleanly.",
+              "stepNumber": 5
+            },
+            {
+              "type": "P",
+              "text": "SettingsConfigProfileManager detects automatically whether clipboard text is raw JSON or Base64 encoded, validates outer braces before parsing, writes a pre-import backup into config/controlcraft/backups/, and leaves your existing configuration untouched if validation fails."
+            },
+            {
+              "type": "NOTE",
+              "text": "Clicking Reset All always asks for confirmation and writes a timestamped backup first while keeping your standalone Item Kits inside kits/ safely preserved."
+            }
+          ]
+        },
+        {
+          "id": "ch3-deep-topic",
+          "heading": "3.3 Configuration Snapshot Fidelity",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 3, understanding configuration snapshot fidelity helps you operate ControlCraft with long-term reliability and clarity. Global Settings Configurations serialize appearance palettes, alpha multipliers, corner geometry, border weights, background textures, HUD coordinates, widget scale factors, notification preferences, all 182 enhancement states, numeric thresholds, item hotkey definitions, sequence delay rules, and documentation language preference inside a single self-contained readable JSON file."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for configuration snapshot fidelity: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to configuration snapshot fidelity: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on configuration snapshot fidelity: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch3-angle-1",
+          "heading": "3.4 Architecture Deep Dive — Inventory Item Kits",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 3 (Configuration Snapshot Fidelity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Configuration Snapshot Fidelity",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch3-angle-2",
+          "heading": "3.5 PvP & Competitive Playstyle Guide — Inventory Item Kits",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 3 (Configuration Snapshot Fidelity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Configuration Snapshot Fidelity",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch3-angle-3",
+          "heading": "3.6 Survival & Building Playstyle Guide — Inventory Item Kits",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 3 (Configuration Snapshot Fidelity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Configuration Snapshot Fidelity",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch3-angle-4",
+          "heading": "3.7 Creator & Streamer Playstyle Guide — Inventory Item Kits",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 3 (Configuration Snapshot Fidelity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Configuration Snapshot Fidelity",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch3-angle-5",
+          "heading": "3.8 Accessibility & Readability Guide — Inventory Item Kits",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 3 (Configuration Snapshot Fidelity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Configuration Snapshot Fidelity",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch3-angle-6",
+          "heading": "3.9 Performance & Laptop Efficiency Guide — Inventory Item Kits",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 3 (Configuration Snapshot Fidelity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Configuration Snapshot Fidelity",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch3-angle-7",
+          "heading": "3.10 Common Mistakes & Quick Prevention — Inventory Item Kits",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 3 (Configuration Snapshot Fidelity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Configuration Snapshot Fidelity",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch3-angle-8",
+          "heading": "3.11 Troubleshooting & Verification Checklist — Inventory Item Kits",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 3 (Configuration Snapshot Fidelity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Configuration Snapshot Fidelity",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch3-angle-9",
+          "heading": "3.12 Backup & Long-Term Hygiene Strategy — Inventory Item Kits",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 3 (Configuration Snapshot Fidelity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Configuration Snapshot Fidelity",
+              "route": "route:config.profiles"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "id": "keybinds",
+      "title": "Input Mapping, Macro Sequences & Keybind Profiles",
+      "summary": "Creating independent Keybind Profiles initialized from Default, assigning multiple keys to one action, configuring millisecond delays between sequential actions, and resolving conflicts safely.",
+      "primaryRoute": "route:keybinds.profiles",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch4-1",
+          "heading": "4.1 Keybind Profiles, Multi-Key & Conflict Cleanup",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Keybind Profiles let you maintain separate control schemes for Survival, PvP, Creative Building, or Redstone testing. Creating a new profile initializes it as a copy of your active Default profile so you start from familiar movement and interaction keys rather than blank assignments."
+            },
+            {
+              "type": "P",
+              "text": "MultiKeyBindingManager supports assigning multiple physical keyboard or mouse inputs to a single action trigger on a strict 1-to-1 manual forwarding basis. There is no rapid-fire repetition, no turbo holding loop, and no automated spam. Pausing ControlCraft keys from the Dashboard pauses multi-key forwarding automatically."
+            },
+            {
+              "type": "P",
+              "text": "KeybindManager.detectConflicts continuously scans all registered KeyMappings and displays shared key counts on both the Dashboard and Minecraft's native Key Binds screen shortcut button. One-click cleanup previews which duplicate bindings will move to Unassigned before you confirm."
+            },
+            {
+              "type": "P",
+              "text": "KeySequenceManager supports ordered non-combat utility steps with custom numeric millisecond delays (such as 125ms, 250ms, 500ms, or 1000ms). Enabling autoResetOnWorldExit resets pending timers automatically whenever you disconnect from a world or server."
+            },
+            {
+              "type": "P",
+              "text": "By default, pressing C opens the ControlCraft Dashboard and HOME hides or restores all ControlCraft widgets. Both can be rebound freely inside Options -> Controls -> Key Binds."
+            },
+            {
+              "type": "LINK",
+              "text": "Open Keybind Profiles",
+              "route": "route:keybinds.profiles"
+            },
+            {
+              "type": "LINK",
+              "text": "Open Conflicts & Sequences",
+              "route": "route:keybinds.conflicts"
+            }
+          ]
+        },
+        {
+          "id": "ch4-deep-topic",
+          "heading": "4.2 Ergonomic Key Combination Design",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 4, understanding ergonomic key combination design helps you operate ControlCraft with long-term reliability and clarity. Consistent ergonomics minimize hand strain during long Minecraft sessions. Cluster high-frequency fair-play selections near your natural resting fingers and mouse thumb buttons, isolate rare administrative shortcuts such as HOME and C safely away from Sprint and Sneak, and keep your Default profile pristine as a reliable recovery baseline."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for ergonomic key combination design: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to ergonomic key combination design: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on ergonomic key combination design: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch4-angle-1",
+          "heading": "4.3 Architecture Deep Dive — Input Mapping, Macro Sequences",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 4 (Ergonomic Key Combination Design): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Ergonomic Key Combination Design",
+              "route": "route:keybinds.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch4-angle-2",
+          "heading": "4.4 PvP & Competitive Playstyle Guide — Input Mapping, Macro Sequences",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 4 (Ergonomic Key Combination Design): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Ergonomic Key Combination Design",
+              "route": "route:keybinds.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch4-angle-3",
+          "heading": "4.5 Survival & Building Playstyle Guide — Input Mapping, Macro Sequences",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 4 (Ergonomic Key Combination Design): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Ergonomic Key Combination Design",
+              "route": "route:keybinds.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch4-angle-4",
+          "heading": "4.6 Creator & Streamer Playstyle Guide — Input Mapping, Macro Sequences",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 4 (Ergonomic Key Combination Design): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Ergonomic Key Combination Design",
+              "route": "route:keybinds.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch4-angle-5",
+          "heading": "4.7 Accessibility & Readability Guide — Input Mapping, Macro Sequences",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 4 (Ergonomic Key Combination Design): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Ergonomic Key Combination Design",
+              "route": "route:keybinds.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch4-angle-6",
+          "heading": "4.8 Performance & Laptop Efficiency Guide — Input Mapping, Macro Sequences",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 4 (Ergonomic Key Combination Design): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Ergonomic Key Combination Design",
+              "route": "route:keybinds.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch4-angle-7",
+          "heading": "4.9 Common Mistakes & Quick Prevention — Input Mapping, Macro Sequences",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 4 (Ergonomic Key Combination Design): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Ergonomic Key Combination Design",
+              "route": "route:keybinds.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch4-angle-8",
+          "heading": "4.10 Troubleshooting & Verification Checklist — Input Mapping, Macro Sequences",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 4 (Ergonomic Key Combination Design): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Ergonomic Key Combination Design",
+              "route": "route:keybinds.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch4-angle-9",
+          "heading": "4.11 Backup & Long-Term Hygiene Strategy — Input Mapping, Macro Sequences",
+          "route": "route:keybinds.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 4 (Ergonomic Key Combination Design): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Ergonomic Key Combination Design",
+              "route": "route:keybinds.profiles"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "id": "item-hotkeys",
+      "title": "Item Hotkey Engine & Registry Selection Workflows",
+      "summary": "Searching Minecraft's live BuiltInRegistries.ITEM catalog including modded items, assigning keyboard or mouse buttons to select hotbar slots fairly, and configuring sequential cycling.",
+      "primaryRoute": "route:keybinds.item_hotkeys",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch5-1",
+          "heading": "5.1 Fair-Play Hotbar Slot Selection Only",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "ItemHotkeysScreen queries Minecraft's live BuiltInRegistries.ITEM registry at runtime so both vanilla and third-party modded items appear immediately in search results using namespace:item_id identifiers. Pressing a bound Item Hotkey strictly calls inventory.setSelectedSlot(slot) to highlight the matching item if it already sits in hotbar slots 0 through 8."
+            },
+            {
+              "type": "P",
+              "text": "ControlCraft never automatically uses items, throws pearls, drinks potions, places blocks, swings weapons, or pulls items out of deep backpack slots. Missing Behavior defaults to SILENT for distraction-free play, with an optional NOTIFY toggle if you want a brief alert when an item is absent."
+            },
+            {
+              "type": "P",
+              "text": "Assigning multiple items to the same key enables predictable sequential cycling ordered via the up and down arrow buttons. On world disconnect, ControlCraft resets cycle indices cleanly so the next session starts fresh."
+            },
+            {
+              "type": "LINK",
+              "text": "Open Item Hotkeys",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        },
+        {
+          "id": "ch5-deep-topic",
+          "heading": "5.2 Registry Namespace Resolution",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 5, understanding registry namespace resolution helps you operate ControlCraft with long-term reliability and clarity. Querying BuiltInRegistries.ITEM dynamically ensures compatibility across vanilla updates and third-party Fabric mods without fragile hardcoded item tables. Searching by full namespace prefix isolates specific mod families cleanly, while unknown identifiers left behind after uninstalling an optional mod remain safely dormant."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for registry namespace resolution: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to registry namespace resolution: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on registry namespace resolution: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch5-angle-1",
+          "heading": "5.3 Architecture Deep Dive — Item Hotkey Engine",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 5 (Registry Namespace Resolution): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Registry Namespace Resolution",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        },
+        {
+          "id": "ch5-angle-2",
+          "heading": "5.4 PvP & Competitive Playstyle Guide — Item Hotkey Engine",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 5 (Registry Namespace Resolution): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Registry Namespace Resolution",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        },
+        {
+          "id": "ch5-angle-3",
+          "heading": "5.5 Survival & Building Playstyle Guide — Item Hotkey Engine",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 5 (Registry Namespace Resolution): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Registry Namespace Resolution",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        },
+        {
+          "id": "ch5-angle-4",
+          "heading": "5.6 Creator & Streamer Playstyle Guide — Item Hotkey Engine",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 5 (Registry Namespace Resolution): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Registry Namespace Resolution",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        },
+        {
+          "id": "ch5-angle-5",
+          "heading": "5.7 Accessibility & Readability Guide — Item Hotkey Engine",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 5 (Registry Namespace Resolution): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Registry Namespace Resolution",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        },
+        {
+          "id": "ch5-angle-6",
+          "heading": "5.8 Performance & Laptop Efficiency Guide — Item Hotkey Engine",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 5 (Registry Namespace Resolution): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Registry Namespace Resolution",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        },
+        {
+          "id": "ch5-angle-7",
+          "heading": "5.9 Common Mistakes & Quick Prevention — Item Hotkey Engine",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 5 (Registry Namespace Resolution): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Registry Namespace Resolution",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        },
+        {
+          "id": "ch5-angle-8",
+          "heading": "5.10 Troubleshooting & Verification Checklist — Item Hotkey Engine",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 5 (Registry Namespace Resolution): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Registry Namespace Resolution",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        },
+        {
+          "id": "ch5-angle-9",
+          "heading": "5.11 Backup & Long-Term Hygiene Strategy — Item Hotkey Engine",
+          "route": "route:keybinds.item_hotkeys",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 5 (Registry Namespace Resolution): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Registry Namespace Resolution",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "id": "enhancements",
+      "title": "Quality-of-Life Enhancements & Category Taxonomy",
+      "summary": "Navigating ControlCraft's 20 collapsible fair-play enhancement categories (182 modules total), filtering ON/OFF states, and understanding why every module starts OFF by default.",
+      "primaryRoute": "route:enhancements.all",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch6-1",
+          "heading": "6.1 Twenty Categories, Collapsed & OFF by Default",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "EnhancementsScreen organizes 182 legitimate client-side quality-of-life modules into twenty clearly labeled accordion categories arranged in a clean two-column layout. Every category starts collapsed when opened, and every single module initializes strictly OFF upon installation so vanilla gameplay remains completely unchanged until you opt in."
+            },
+            {
+              "type": "P",
+              "text": "Use the built-in Filter toggle (All / ON Only / OFF Only) to audit your active modules in seconds, and pair it with Global Search on the Dashboard to locate specific enhancements quickly."
+            },
+            {
+              "type": "TIP",
+              "text": "Enable only one or two enhancements at a time and evaluate them during real play so your HUD stays calm, readable, and purposeful."
+            },
+            {
+              "type": "LINK",
+              "text": "Open Enhancements",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch6-deep-topic",
+          "heading": "6.2 Progressive Disclosure Architecture",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 6, understanding progressive disclosure architecture helps you operate ControlCraft with long-term reliability and clarity. Grouping 182 quality-of-life modules into twenty collapsed-by-default accordion categories prevents cognitive overload. Players discover features deliberately at their own pace, audit active changes quickly with the ON Only filter, and keep multiplayer rules easy to follow by leaving optional modules OFF until explicitly chosen."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for progressive disclosure architecture: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to progressive disclosure architecture: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on progressive disclosure architecture: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch6-angle-1",
+          "heading": "6.3 Architecture Deep Dive — Quality-of-Life Enhancements",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 6 (Progressive Disclosure Architecture): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Progressive Disclosure Architecture",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch6-angle-2",
+          "heading": "6.4 PvP & Competitive Playstyle Guide — Quality-of-Life Enhancements",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 6 (Progressive Disclosure Architecture): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Progressive Disclosure Architecture",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch6-angle-3",
+          "heading": "6.5 Survival & Building Playstyle Guide — Quality-of-Life Enhancements",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 6 (Progressive Disclosure Architecture): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Progressive Disclosure Architecture",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch6-angle-4",
+          "heading": "6.6 Creator & Streamer Playstyle Guide — Quality-of-Life Enhancements",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 6 (Progressive Disclosure Architecture): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Progressive Disclosure Architecture",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch6-angle-5",
+          "heading": "6.7 Accessibility & Readability Guide — Quality-of-Life Enhancements",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 6 (Progressive Disclosure Architecture): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Progressive Disclosure Architecture",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch6-angle-6",
+          "heading": "6.8 Performance & Laptop Efficiency Guide — Quality-of-Life Enhancements",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 6 (Progressive Disclosure Architecture): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Progressive Disclosure Architecture",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch6-angle-7",
+          "heading": "6.9 Common Mistakes & Quick Prevention — Quality-of-Life Enhancements",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 6 (Progressive Disclosure Architecture): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Progressive Disclosure Architecture",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch6-angle-8",
+          "heading": "6.10 Troubleshooting & Verification Checklist — Quality-of-Life Enhancements",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 6 (Progressive Disclosure Architecture): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Progressive Disclosure Architecture",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch6-angle-9",
+          "heading": "6.11 Backup & Long-Term Hygiene Strategy — Quality-of-Life Enhancements",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 6 (Progressive Disclosure Architecture): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Progressive Disclosure Architecture",
+              "route": "route:enhancements.all"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "id": "hud-and-notifications",
+      "title": "HUD Architecture, Widget Placement & Notification Engines",
+      "summary": "Using the HOME global hide/restore hotkey, customizing widget coordinates inside HudEditorScreen, keeping the vanilla HUD untouched, and configuring optional side-screen toast notifications (OFF by default).",
+      "primaryRoute": "route:hud.editor",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch7-1",
+          "heading": "7.1 HOME Toggle, HUD Editor & Notifications",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Pressing HOME immediately hides every active ControlCraft HUD widget without deleting saved positions or scales; pressing HOME again restores the exact previously visible widgets. Vanilla Minecraft hearts, hunger, armor, experience, and hotbar remain completely untouched."
+            },
+            {
+              "type": "P",
+              "text": "HudEditorScreen lets you drag and align active ControlCraft widgets safely inside screen boundaries. Per user design feedback, the legacy 'No Active Kit / Press R or V to equip' placeholder overlay has been permanently removed from both HudOverlayManager and HudEditorScreen."
+            },
+            {
+              "type": "P",
+              "text": "Side-screen toast notifications initialize strictly OFF (`notifications.enabled = false` and `showMissingItemToast = false`). When opted in, you can customize corner placement, duration, sizing, opacity, animations, and mute notification sounds independently."
+            },
+            {
+              "type": "LINK",
+              "text": "Open HUD Widget Editor",
+              "route": "route:hud.editor"
+            },
+            {
+              "type": "LINK",
+              "text": "Open HUD & Notifications",
+              "route": "route:hud.notifications"
+            }
+          ]
+        },
+        {
+          "id": "ch7-deep-topic",
+          "heading": "7.2 Visual Hierarchy on In-Game Overlays",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 7, understanding visual hierarchy on in-game overlays helps you operate ControlCraft with long-term reliability and clarity. Overlays succeed when they stay invisible until needed. Tucking optional status widgets gently along peripheral corners with balanced alpha opacity keeps the central crosshair and horizon spotless during combat, exploration, and creative building while preserving instant HOME-key hiding for screenshots."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for visual hierarchy on in-game overlays: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to visual hierarchy on in-game overlays: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on visual hierarchy on in-game overlays: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch7-angle-1",
+          "heading": "7.3 Architecture Deep Dive — HUD Architecture, Widget Placement",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 7 (Visual Hierarchy on In-Game Overlays): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Visual Hierarchy on In-Game Overlays",
+              "route": "route:hud.editor"
+            }
+          ]
+        },
+        {
+          "id": "ch7-angle-2",
+          "heading": "7.4 PvP & Competitive Playstyle Guide — HUD Architecture, Widget Placement",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 7 (Visual Hierarchy on In-Game Overlays): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Visual Hierarchy on In-Game Overlays",
+              "route": "route:hud.editor"
+            }
+          ]
+        },
+        {
+          "id": "ch7-angle-3",
+          "heading": "7.5 Survival & Building Playstyle Guide — HUD Architecture, Widget Placement",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 7 (Visual Hierarchy on In-Game Overlays): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Visual Hierarchy on In-Game Overlays",
+              "route": "route:hud.editor"
+            }
+          ]
+        },
+        {
+          "id": "ch7-angle-4",
+          "heading": "7.6 Creator & Streamer Playstyle Guide — HUD Architecture, Widget Placement",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 7 (Visual Hierarchy on In-Game Overlays): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Visual Hierarchy on In-Game Overlays",
+              "route": "route:hud.editor"
+            }
+          ]
+        },
+        {
+          "id": "ch7-angle-5",
+          "heading": "7.7 Accessibility & Readability Guide — HUD Architecture, Widget Placement",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 7 (Visual Hierarchy on In-Game Overlays): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Visual Hierarchy on In-Game Overlays",
+              "route": "route:hud.editor"
+            }
+          ]
+        },
+        {
+          "id": "ch7-angle-6",
+          "heading": "7.8 Performance & Laptop Efficiency Guide — HUD Architecture, Widget Placement",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 7 (Visual Hierarchy on In-Game Overlays): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Visual Hierarchy on In-Game Overlays",
+              "route": "route:hud.editor"
+            }
+          ]
+        },
+        {
+          "id": "ch7-angle-7",
+          "heading": "7.9 Common Mistakes & Quick Prevention — HUD Architecture, Widget Placement",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 7 (Visual Hierarchy on In-Game Overlays): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Visual Hierarchy on In-Game Overlays",
+              "route": "route:hud.editor"
+            }
+          ]
+        },
+        {
+          "id": "ch7-angle-8",
+          "heading": "7.10 Troubleshooting & Verification Checklist — HUD Architecture, Widget Placement",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 7 (Visual Hierarchy on In-Game Overlays): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Visual Hierarchy on In-Game Overlays",
+              "route": "route:hud.editor"
+            }
+          ]
+        },
+        {
+          "id": "ch7-angle-9",
+          "heading": "7.11 Backup & Long-Term Hygiene Strategy — HUD Architecture, Widget Placement",
+          "route": "route:hud.editor",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 7 (Visual Hierarchy on In-Game Overlays): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Visual Hierarchy on In-Game Overlays",
+              "route": "route:hud.editor"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "id": "color-wheel-studio",
+      "title": "Profile Customization Studio & Color Palette Systems",
+      "summary": "Mastering the interactive 360-degree Circular Color Wheel Studio, Value and Alpha bars, #RRGGBB / #AARRGGBB HEX input, discrete R/G/B/A (0-255) steppers, independent UI targets, and saved swatch palette.",
+      "primaryRoute": "route:appearance.color_wheel",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch8-1",
+          "heading": "8.1 Operating the 360-Degree Circular Color Wheel",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "ColorPickerScreen provides a real interactive 360-degree radial Hue/Saturation color wheel paired with vertical Brightness/Value and Alpha/Opacity bars (0.0 transparent to 1.0 opaque over a checkerboard backing), a live Before/After swatch comparison box, #RRGGBB and #AARRGGBB HEX input, discrete R/G/B/A (0-255) steppers, persistent saved swatches (up to 18 colors), and a real-time WYSIWYG preview card."
+            },
+            {
+              "type": "P",
+              "text": "Rather than forcing a single global tint everywhere, you can select independent UI element targets directly from the top chip bar: Accent, Primary, Panel, Background, Card, Border, Selection, Hover, Button, Text, Icon Tint, Warning, and Toast. Each stores its exact ARGB hex inside `appearance.customElementColors` and can be reset individually with Reset Target."
+            },
+            {
+              "type": "CODE",
+              "text": "Accepted HEX formats:\n  #00E5FF    -> 6-digit RGB  (Alpha defaults to FF / 100%)\n  #CC00E5FF  -> 8-digit ARGB (Alpha CC = ~80% opacity)"
+            },
+            {
+              "type": "LINK",
+              "text": "Open Circular Color Wheel Studio",
+              "route": "route:appearance.color_wheel"
+            },
+            {
+              "type": "LINK",
+              "text": "Open Profile Studio",
+              "route": "route:profiles.studio"
+            }
+          ]
+        },
+        {
+          "id": "ch8-deep-topic",
+          "heading": "8.2 Chromatic Harmony & Contrast Math",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 8, understanding chromatic harmony & contrast math helps you operate ControlCraft with long-term reliability and clarity. ColorWheel conversion routines translate accurately between continuous polar Hue/Saturation coordinates, linear Brightness/Value intensity, Alpha opacity bytes (0 to 255), standard 6-digit RGB hex codes, and full 8-digit ARGB hex codes. Maintaining clear luminance contrast between background canvases, card surfaces, muted labels, and active buttons keeps menus sharp and comfortable across dim and sunlit rooms."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for chromatic harmony & contrast math: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to chromatic harmony & contrast math: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on chromatic harmony & contrast math: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch8-angle-1",
+          "heading": "8.3 Architecture Deep Dive — Profile Customization Studio",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 8 (Chromatic Harmony & Contrast Math): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Chromatic Harmony & Contrast Math",
+              "route": "route:appearance.color_wheel"
+            }
+          ]
+        },
+        {
+          "id": "ch8-angle-2",
+          "heading": "8.4 PvP & Competitive Playstyle Guide — Profile Customization Studio",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 8 (Chromatic Harmony & Contrast Math): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Chromatic Harmony & Contrast Math",
+              "route": "route:appearance.color_wheel"
+            }
+          ]
+        },
+        {
+          "id": "ch8-angle-3",
+          "heading": "8.5 Survival & Building Playstyle Guide — Profile Customization Studio",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 8 (Chromatic Harmony & Contrast Math): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Chromatic Harmony & Contrast Math",
+              "route": "route:appearance.color_wheel"
+            }
+          ]
+        },
+        {
+          "id": "ch8-angle-4",
+          "heading": "8.6 Creator & Streamer Playstyle Guide — Profile Customization Studio",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 8 (Chromatic Harmony & Contrast Math): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Chromatic Harmony & Contrast Math",
+              "route": "route:appearance.color_wheel"
+            }
+          ]
+        },
+        {
+          "id": "ch8-angle-5",
+          "heading": "8.7 Accessibility & Readability Guide — Profile Customization Studio",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 8 (Chromatic Harmony & Contrast Math): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Chromatic Harmony & Contrast Math",
+              "route": "route:appearance.color_wheel"
+            }
+          ]
+        },
+        {
+          "id": "ch8-angle-6",
+          "heading": "8.8 Performance & Laptop Efficiency Guide — Profile Customization Studio",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 8 (Chromatic Harmony & Contrast Math): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Chromatic Harmony & Contrast Math",
+              "route": "route:appearance.color_wheel"
+            }
+          ]
+        },
+        {
+          "id": "ch8-angle-7",
+          "heading": "8.9 Common Mistakes & Quick Prevention — Profile Customization Studio",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 8 (Chromatic Harmony & Contrast Math): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Chromatic Harmony & Contrast Math",
+              "route": "route:appearance.color_wheel"
+            }
+          ]
+        },
+        {
+          "id": "ch8-angle-8",
+          "heading": "8.10 Troubleshooting & Verification Checklist — Profile Customization Studio",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 8 (Chromatic Harmony & Contrast Math): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Chromatic Harmony & Contrast Math",
+              "route": "route:appearance.color_wheel"
+            }
+          ]
+        },
+        {
+          "id": "ch8-angle-9",
+          "heading": "8.11 Backup & Long-Term Hygiene Strategy — Profile Customization Studio",
+          "route": "route:appearance.color_wheel",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 8 (Chromatic Harmony & Contrast Math): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Chromatic Harmony & Contrast Math",
+              "route": "route:appearance.color_wheel"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 9,
+      "id": "visual-styling",
+      "title": "Visual Styling, Canvas Backgrounds & Render Shaders",
+      "summary": "Customizing background styles, opacity, subtle effects, button geometry, selection highlight frames, corner rounding, border thickness, and high-resolution 512x512 icon packs.",
+      "primaryRoute": "route:appearance.backgrounds",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch9-1",
+          "heading": "9.1 Backgrounds, Geometry & Icon Packs",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "ControlCraft ships high-resolution 1024x1024 background textures (`bg_grid.png` and `bg_nebula.png`) alongside solid canvas and minimal mesh modes. You can adjust background opacity, select corner styles (SHARP, ROUNDED, PILL), switch border thickness (1px or 2px), tune glow intensity, and toggle Reduce Animations for maximum laptop performance."
+            },
+            {
+              "type": "P",
+              "text": "Three complete icon packs — Default, Cyber Neon, and Molten Forge — provide crisp anti-aliased 512x512 PNG icons for all eight primary sidebar categories with clean borderless hover highlights."
+            },
+            {
+              "type": "LINK",
+              "text": "Open Appearance & Themes",
+              "route": "route:appearance.backgrounds"
+            }
+          ]
+        },
+        {
+          "id": "ch9-deep-topic",
+          "heading": "9.2 Asset Pipeline & Texture Discipline",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 9, understanding asset pipeline & texture discipline helps you operate ControlCraft with long-term reliability and clarity. High-resolution 1024x1024 background assets and 512x512 category icon packs render through cached Minecraft resource identifiers with zero per-frame disk I/O. Choosing crisp anti-aliased silhouettes without clunky square selection boxes delivers cohesive desktop-grade polish matching the ControlCraft logo across every theme preset."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for asset pipeline & texture discipline: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to asset pipeline & texture discipline: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on asset pipeline & texture discipline: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch9-angle-1",
+          "heading": "9.3 Architecture Deep Dive — Visual Styling, Canvas Backgrounds",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 9 (Asset Pipeline & Texture Discipline): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Asset Pipeline & Texture Discipline",
+              "route": "route:appearance.backgrounds"
+            }
+          ]
+        },
+        {
+          "id": "ch9-angle-2",
+          "heading": "9.4 PvP & Competitive Playstyle Guide — Visual Styling, Canvas Backgrounds",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 9 (Asset Pipeline & Texture Discipline): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Asset Pipeline & Texture Discipline",
+              "route": "route:appearance.backgrounds"
+            }
+          ]
+        },
+        {
+          "id": "ch9-angle-3",
+          "heading": "9.5 Survival & Building Playstyle Guide — Visual Styling, Canvas Backgrounds",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 9 (Asset Pipeline & Texture Discipline): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Asset Pipeline & Texture Discipline",
+              "route": "route:appearance.backgrounds"
+            }
+          ]
+        },
+        {
+          "id": "ch9-angle-4",
+          "heading": "9.6 Creator & Streamer Playstyle Guide — Visual Styling, Canvas Backgrounds",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 9 (Asset Pipeline & Texture Discipline): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Asset Pipeline & Texture Discipline",
+              "route": "route:appearance.backgrounds"
+            }
+          ]
+        },
+        {
+          "id": "ch9-angle-5",
+          "heading": "9.7 Accessibility & Readability Guide — Visual Styling, Canvas Backgrounds",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 9 (Asset Pipeline & Texture Discipline): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Asset Pipeline & Texture Discipline",
+              "route": "route:appearance.backgrounds"
+            }
+          ]
+        },
+        {
+          "id": "ch9-angle-6",
+          "heading": "9.8 Performance & Laptop Efficiency Guide — Visual Styling, Canvas Backgrounds",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 9 (Asset Pipeline & Texture Discipline): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Asset Pipeline & Texture Discipline",
+              "route": "route:appearance.backgrounds"
+            }
+          ]
+        },
+        {
+          "id": "ch9-angle-7",
+          "heading": "9.9 Common Mistakes & Quick Prevention — Visual Styling, Canvas Backgrounds",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 9 (Asset Pipeline & Texture Discipline): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Asset Pipeline & Texture Discipline",
+              "route": "route:appearance.backgrounds"
+            }
+          ]
+        },
+        {
+          "id": "ch9-angle-8",
+          "heading": "9.10 Troubleshooting & Verification Checklist — Visual Styling, Canvas Backgrounds",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 9 (Asset Pipeline & Texture Discipline): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Asset Pipeline & Texture Discipline",
+              "route": "route:appearance.backgrounds"
+            }
+          ]
+        },
+        {
+          "id": "ch9-angle-9",
+          "heading": "9.11 Backup & Long-Term Hygiene Strategy — Visual Styling, Canvas Backgrounds",
+          "route": "route:appearance.backgrounds",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 9 (Asset Pipeline & Texture Discipline): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Asset Pipeline & Texture Discipline",
+              "route": "route:appearance.backgrounds"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 10,
+      "id": "migration-and-backup",
+      "title": "Profile Export/Import, Migration & Configuration Management",
+      "summary": "Safely migrating ControlCraft setups between machines, sharing configurations via JSON or Base64, additive schema upgrades, and recovering from corrupted files.",
+      "primaryRoute": "route:config.profiles",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch10-1",
+          "heading": "10.1 Safe Sharing, Upgrades & Recovery",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Share complete configurations safely using Copy JSON Export or Copy Base64 inside SettingsProfilesScreen. On import, ControlCraft validates payload structure, writes a timestamped safety backup into `config/controlcraft/backups/`, and only commits changes when deserialization succeeds cleanly."
+            },
+            {
+              "type": "P",
+              "text": "Because ModConfig uses explicit `schemaVersion` tracking and safe default initializers on every new field, upgrading ControlCraft preserves existing Item Kits, Keybind Profiles, favorite swatches, and custom hotkeys seamlessly."
+            },
+            {
+              "type": "WARN",
+              "text": "Always close Minecraft before manually editing or replacing JSON files on disk so the running client does not overwrite your edits when closing."
+            },
+            {
+              "type": "LINK",
+              "text": "Open Global Settings Configurations",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch10-deep-topic",
+          "heading": "10.2 Disaster Recovery & Backup Cadence",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 10, understanding disaster recovery & backup cadence helps you operate ControlCraft with long-term reliability and clarity. Every destructive operation in SettingsProfilesScreen writes a timestamped snapshot into config/controlcraft/backups/ before mutating disk state. Keeping periodic external exports outside your Minecraft instance protects carefully crafted themes, keybinds, and kit collections even across full PC upgrades or OS reinstalls."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for disaster recovery & backup cadence: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to disaster recovery & backup cadence: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on disaster recovery & backup cadence: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch10-angle-1",
+          "heading": "10.3 Architecture Deep Dive — Profile Export/Import, Migration",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 10 (Disaster Recovery & Backup Cadence): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Disaster Recovery & Backup Cadence",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch10-angle-2",
+          "heading": "10.4 PvP & Competitive Playstyle Guide — Profile Export/Import, Migration",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 10 (Disaster Recovery & Backup Cadence): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Disaster Recovery & Backup Cadence",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch10-angle-3",
+          "heading": "10.5 Survival & Building Playstyle Guide — Profile Export/Import, Migration",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 10 (Disaster Recovery & Backup Cadence): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Disaster Recovery & Backup Cadence",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch10-angle-4",
+          "heading": "10.6 Creator & Streamer Playstyle Guide — Profile Export/Import, Migration",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 10 (Disaster Recovery & Backup Cadence): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Disaster Recovery & Backup Cadence",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch10-angle-5",
+          "heading": "10.7 Accessibility & Readability Guide — Profile Export/Import, Migration",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 10 (Disaster Recovery & Backup Cadence): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Disaster Recovery & Backup Cadence",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch10-angle-6",
+          "heading": "10.8 Performance & Laptop Efficiency Guide — Profile Export/Import, Migration",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 10 (Disaster Recovery & Backup Cadence): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Disaster Recovery & Backup Cadence",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch10-angle-7",
+          "heading": "10.9 Common Mistakes & Quick Prevention — Profile Export/Import, Migration",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 10 (Disaster Recovery & Backup Cadence): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Disaster Recovery & Backup Cadence",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch10-angle-8",
+          "heading": "10.10 Troubleshooting & Verification Checklist — Profile Export/Import, Migration",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 10 (Disaster Recovery & Backup Cadence): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Disaster Recovery & Backup Cadence",
+              "route": "route:config.profiles"
+            }
+          ]
+        },
+        {
+          "id": "ch10-angle-9",
+          "heading": "10.11 Backup & Long-Term Hygiene Strategy — Profile Export/Import, Migration",
+          "route": "route:config.profiles",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 10 (Disaster Recovery & Backup Cadence): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Disaster Recovery & Backup Cadence",
+              "route": "route:config.profiles"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 11,
+      "id": "fair-play",
+      "title": "Advanced Automation Boundaries & Fair-Play Guidelines",
+      "summary": "Explicit explanation of ControlCraft's non-negotiable anti-cheat policy, permanent removal of AI features, excluded capabilities, and legitimate quality-of-life alternatives.",
+      "primaryRoute": "route:enhancements.all",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch11-1",
+          "heading": "11.1 Strict Fair-Play & Zero AI Policy",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Fair-play integrity unconditionally overrides every feature request. ControlCraft strictly excludes Aim Assist, Kill Aura, Triggerbot, Auto Attack, Auto Clicker, Auto Totem, Auto Armor, automatic potion drinking, automatic Ender Pearl throwing, automatic Wind Charge activation, automated bridging, pathfinding, Fly, Speed, No Fall, Anti-Knockback, Reach/Hitbox edits, ESP, X-Ray, container wallhacks, anti-cheat bypasses, and unfair packet manipulation."
+            },
+            {
+              "type": "P",
+              "text": "ControlCraft also contains zero AI chat assistants, zero LLM API calls, and zero outbound telemetry. Every search index, color wheel calculation, config validator, and documentation reader executes 100% locally and deterministically inside your Minecraft client."
+            },
+            {
+              "type": "LINK",
+              "text": "Open Fair-Play Item Hotkeys",
+              "route": "route:keybinds.item_hotkeys"
+            }
+          ]
+        },
+        {
+          "id": "ch11-deep-topic",
+          "heading": "11.2 Deterministic Offline Integrity",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 11, understanding deterministic offline integrity helps you operate ControlCraft with long-term reliability and clarity. Because ControlCraft contains zero AI models, zero remote API endpoints, and zero outbound telemetry, every feature behaves identically offline and online. Your keybind profiles, custom palettes, item kits, and documentation queries stay completely private on your own computer."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for deterministic offline integrity: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to deterministic offline integrity: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on deterministic offline integrity: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch11-angle-1",
+          "heading": "11.3 Architecture Deep Dive — Advanced Automation Boundaries",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 11 (Deterministic Offline Integrity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Deterministic Offline Integrity",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch11-angle-2",
+          "heading": "11.4 PvP & Competitive Playstyle Guide — Advanced Automation Boundaries",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 11 (Deterministic Offline Integrity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Deterministic Offline Integrity",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch11-angle-3",
+          "heading": "11.5 Survival & Building Playstyle Guide — Advanced Automation Boundaries",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 11 (Deterministic Offline Integrity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Deterministic Offline Integrity",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch11-angle-4",
+          "heading": "11.6 Creator & Streamer Playstyle Guide — Advanced Automation Boundaries",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 11 (Deterministic Offline Integrity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Deterministic Offline Integrity",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch11-angle-5",
+          "heading": "11.7 Accessibility & Readability Guide — Advanced Automation Boundaries",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 11 (Deterministic Offline Integrity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Deterministic Offline Integrity",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch11-angle-6",
+          "heading": "11.8 Performance & Laptop Efficiency Guide — Advanced Automation Boundaries",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 11 (Deterministic Offline Integrity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Deterministic Offline Integrity",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch11-angle-7",
+          "heading": "11.9 Common Mistakes & Quick Prevention — Advanced Automation Boundaries",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 11 (Deterministic Offline Integrity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Deterministic Offline Integrity",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch11-angle-8",
+          "heading": "11.10 Troubleshooting & Verification Checklist — Advanced Automation Boundaries",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 11 (Deterministic Offline Integrity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Deterministic Offline Integrity",
+              "route": "route:enhancements.all"
+            }
+          ]
+        },
+        {
+          "id": "ch11-angle-9",
+          "heading": "11.11 Backup & Long-Term Hygiene Strategy — Advanced Automation Boundaries",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 11 (Deterministic Offline Integrity): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Deterministic Offline Integrity",
+              "route": "route:enhancements.all"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 12,
+      "id": "troubleshooting",
+      "title": "Technical Troubleshooting, Diagnostics & System FAQ",
+      "summary": "Fast diagnostic steps for unresponsive hotkeys, conflicting controls, missing items, corrupted JSON configs, high GUI scale layouts, and localization fallback banners.",
+      "primaryRoute": "route:tools.diagnostics",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch12-1",
+          "heading": "12.1 Common Issues & Fast Fixes",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "STEP",
+              "text": "If a ControlCraft hotkey appears unresponsive, check the Dashboard to confirm Keys says ACTIVE (not PAUSED).",
+              "stepNumber": 1
+            },
+            {
+              "type": "STEP",
+              "text": "For Item Hotkeys, verify the target item currently occupies hotbar slots 0 through 8.",
+              "stepNumber": 2
+            },
+            {
+              "type": "STEP",
+              "text": "If menus feel cramped at high GUI Scale, click the << button in the top-left header to collapse the sidebar.",
+              "stepNumber": 3
+            },
+            {
+              "type": "STEP",
+              "text": "If a Hebrew or Russian chapter shows an amber warning banner, that chapter is still awaiting full translation and displays verified Master English content cleanly with all deep-link buttons working normally.",
+              "stepNumber": 4
+            },
+            {
+              "type": "CODE",
+              "text": "Verified Environment Baseline:\n  Minecraft : 26.2\n  Loader    : Fabric Loader 0.19.5\n  API       : Fabric API 0.161.2+26.2\n  Java      : Java 25\n  Open Key  : C   |   Hide Widgets : HOME\n  Toasts    : OFF |   Enhancements : 20 cats / 182 OFF"
+            },
+            {
+              "type": "LINK",
+              "text": "Open Info & Tools",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch12-deep-topic",
+          "heading": "12.2 Accurate Build & Runtime Verification",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "In Chapter 12, understanding accurate build & runtime verification helps you operate ControlCraft with long-term reliability and clarity. When verifying changes in GitHub Actions, inspect the exact `:compileJava` log output for filename, line number, and symbol details. Static hygiene checks verify balanced braces, valid `@Override` placement above non-private methods, duplicate-free class declarations, valid JSON syntax, and PNG integrity across every resource asset before packaging."
+            },
+            {
+              "type": "P",
+              "text": "Practical tuning tip for accurate build & runtime verification: evaluate changes one step at a time inside a quiet test world before committing a permanent Global Settings Configuration snapshot. Whenever you feel unsure whether a tweak improved clarity or comfort, rely on Compare or your automatic backup inside config/controlcraft/backups/ to roll back effortlessly."
+            },
+            {
+              "type": "P",
+              "text": "Common setup pitfall related to accurate build & runtime verification: rushing through multiple tabs simultaneously without naming intermediate milestones makes it harder to pinpoint which single parameter caused an unexpected visual shift or overlapping key conflict. Deliberate incremental changes keep your workspace predictable, fast, and enjoyable."
+            },
+            {
+              "type": "P",
+              "text": "Fair-play perspective on accurate build & runtime verification: ControlCraft prioritizes transparent, client-side quality of life over automated shortcuts. Keeping mechanics strictly player-driven guarantees consistent compatibility across survival realms, cooperative building servers, and competitive multiplayer communities."
+            }
+          ]
+        },
+        {
+          "id": "ch12-angle-1",
+          "heading": "12.3 Architecture Deep Dive — Technical Troubleshooting, Diagnostics",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Understanding internal boundaries ensures that adjusting one setting never causes surprising side effects elsewhere in ControlCraft. State mutations remain isolated inside dedicated manager classes, rendering stays lightweight on Minecraft's main render thread, and persistent JSON structures carry explicit default values so upgrades remain strictly additive and safe across versions."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 12 (Accurate Build & Runtime Verification): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Accurate Build & Runtime Verification",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch12-angle-2",
+          "heading": "12.4 PvP & Competitive Playstyle Guide — Technical Troubleshooting, Diagnostics",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Competitive players benefit from restrained visual density, high-contrast active state indicators, muted side notifications (kept OFF by default), zero keybind collisions against sprint or movement keys, and fair-play Item Hotkeys strictly highlighting existing hotbar slots 0 through 8 without automated right-clicking or combat combos."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 12 (Accurate Build & Runtime Verification): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Accurate Build & Runtime Verification",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch12-angle-3",
+          "heading": "12.5 Survival & Building Playstyle Guide — Technical Troubleshooting, Diagnostics",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Long survival and creative building sessions shine when you pair comfortable slate or ember palettes with organized legacy Item Kits, clean category notes, logical cycling Item Hotkeys for tools and blocks, and subtle low-glare panel transparency that keeps the surrounding world softly visible without straining your eyes."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 12 (Accurate Build & Runtime Verification): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Accurate Build & Runtime Verification",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch12-angle-4",
+          "heading": "12.6 Creator & Streamer Playstyle Guide — Technical Troubleshooting, Diagnostics",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Content creators rely heavily on the HOME hide-all hotkey for instant unobstructed cinematics, the Dashboard Keys PAUSED switch while typing commands or chat messages, crisp 512x512 icon packs that read cleanly on compressed video streams, and separate Global Settings Configurations tailored specifically for recording versus off-camera play."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 12 (Accurate Build & Runtime Verification): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Accurate Build & Runtime Verification",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch12-angle-5",
+          "heading": "12.7 Accessibility & Readability Guide — Technical Troubleshooting, Diagnostics",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Thoughtful contrast between off-white foreground text, dark slate card fills, and intentional vibrant accents prevents eye fatigue during extended play. Independent per-element ARGB colors inside the Circular Color Wheel Studio let players with different lighting environments or color-vision preferences craft clear, unmistakably distinct UI states."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 12 (Accurate Build & Runtime Verification): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Accurate Build & Runtime Verification",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch12-angle-6",
+          "heading": "12.8 Performance & Laptop Efficiency Guide — Technical Troubleshooting, Diagnostics",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "On compact laptops or integrated GPUs, collapsing the sidebar via the top-left arrow expands reading space dramatically. Setting Background Style to NONE and enabling Reduce Animations eliminates decorative pulsing overhead while preserving every core ControlCraft feature, palette choice, and fast local search index."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 12 (Accurate Build & Runtime Verification): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Accurate Build & Runtime Verification",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch12-angle-7",
+          "heading": "12.9 Common Mistakes & Quick Prevention — Technical Troubleshooting, Diagnostics",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Avoid binding secondary utility triggers over core vanilla keys like Q, E, F, or T; always save a named Global Settings Configuration baseline before testing radical theme edits; close Minecraft completely before manually inspecting or replacing JSON files on disk; and verify Keybind conflicts whenever installing additional Fabric mods."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 12 (Accurate Build & Runtime Verification): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Accurate Build & Runtime Verification",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch12-angle-8",
+          "heading": "12.10 Troubleshooting & Verification Checklist — Technical Troubleshooting, Diagnostics",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Whenever diagnosing unexpected behavior, check three fundamentals first: verify Keys reads ACTIVE rather than PAUSED on the Dashboard, confirm Item Hotkeys target items residing inside hotbar slots 0 through 8, and review Info & Tools Diagnostics to validate configuration integrity before jumping back into gameplay."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 12 (Accurate Build & Runtime Verification): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Accurate Build & Runtime Verification",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch12-angle-9",
+          "heading": "12.11 Backup & Long-Term Hygiene Strategy — Technical Troubleshooting, Diagnostics",
+          "route": "route:tools.diagnostics",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "Treat your configuration directory like a clean creative studio. Name milestone snapshots clearly (for example Main Baseline, Night Builder, and Tournament Clean), export periodic JSON or Base64 copies externally before major Minecraft updates, and prune obsolete scratch profiles occasionally while letting ControlCraft safeguard every delete with an automatic recovery backup."
+            },
+            {
+              "type": "NOTE",
+              "text": "Context note for Chapter 12 (Accurate Build & Runtime Verification): use the deep-link button below to inspect the live setting directly while reviewing these guidelines."
+            },
+            {
+              "type": "LINK",
+              "text": "Inspect Accurate Build & Runtime Verification",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

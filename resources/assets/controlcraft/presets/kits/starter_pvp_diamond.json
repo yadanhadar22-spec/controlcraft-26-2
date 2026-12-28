@@ -1,0 +1,78 @@
+{
+  "id": "starter_pvp_diamond",
+  "name": "PvP Diamond Loadout",
+  "description": "Balanced combat loadout with sword, bow, golden apples, and pearls",
+  "category": "PvP",
+  "iconItemId": "minecraft:diamond_sword",
+  "favorite": true,
+  "tags": [
+    "pvp",
+    "combat",
+    "starter"
+  ],
+  "hotbar": [
+    {
+      "slot": 0,
+      "itemId": "minecraft:diamond_sword",
+      "count": 1,
+      "enchantments": {
+        "minecraft:sharpness": 3
+      }
+    },
+    {
+      "slot": 1,
+      "itemId": "minecraft:bow",
+      "count": 1,
+      "enchantments": {
+        "minecraft:power": 3
+      }
+    },
+    {
+      "slot": 2,
+      "itemId": "minecraft:golden_apple",
+      "count": 8
+    },
+    {
+      "slot": 3,
+      "itemId": "minecraft:ender_pearl",
+      "count": 8
+    },
+    {
+      "slot": 4,
+      "itemId": "minecraft:cobblestone",
+      "count": 64
+    },
+    {
+      "slot": 8,
+      "itemId": "minecraft:cooked_beef",
+      "count": 32
+    }
+  ],
+  "armor": [
+    {
+      "slot": 0,
+      "itemId": "minecraft:diamond_boots",
+      "count": 1
+    },
+    {
+      "slot": 1,
+      "itemId": "minecraft:diamond_leggings",
+      "count": 1
+    },
+    {
+      "slot": 2,
+      "itemId": "minecraft:diamond_chestplate",
+      "count": 1
+    },
+    {
+      "slot": 3,
+      "itemId": "minecraft:diamond_helmet",
+      "count": 1
+    }
+  ],
+  "offhand": {
+    "slot": 0,
+    "itemId": "minecraft:shield",
+    "count": 1
+  }
+}
