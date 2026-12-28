@@ -1,0 +1,92 @@
+{
+  "locale": "he_il",
+  "displayName": "עברית (he_il)",
+  "complete": false,
+  "chapters": [
+    {
+      "number": 1,
+      "id": "initialization",
+      "title": "אתחול המערכת ועקרונות הארכיטקטורה",
+      "summary": "כיצד ControlCraft עולה בתוך Fabric עבור Minecraft 26.2, שומר על התנהגות ונילה כברירת מחדל, מבודד קבצי הגדרות ומקפיד על כללי Fair-Play מוחלטים.",
+      "primaryRoute": "route:dashboard",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch1-he-intro",
+          "heading": "1.1 עקרון מרכזי: שיפור ללא הרס",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "ControlCraft הוא מוד Quality of Life והתאמה אישית צד-לקוח עבור Minecraft 26.2 ו-Fabric. המטרה שלו היא להוסיף שליטה, סדר ועיצוב מתקדם בלי להרוס או להחליף את התכונות הקיימות שכבר עובדות."
+            },
+            {
+              "type": "P",
+              "text": "בהפעלה ראשונה הכל נשאר נקי ושקט: תפריט הבית נפתח במקש C, מקש HOME מסתיר ומחזיר את כל הווידג'טים, התראות צד כבויות כברירת מחדל, וכל 182 השיפורים בתוך 20 הקטגוריות מתחילים מקופלים וכבויים."
+            },
+            {
+              "type": "TIP",
+              "text": "כדי לאמת שהכול נטען נקי ללא שגיאות תצורה, היכנס ל-Info & Tools ובדוק את מסך Diagnostics."
+            },
+            {
+              "type": "LINK",
+              "text": "פתח אבחון ובדיקות (Diagnostics)",
+              "route": "route:tools.diagnostics"
+            }
+          ]
+        },
+        {
+          "id": "ch1-he-fair",
+          "heading": "1.2 מדיניות Fair-Play ללא צ'יטים וללא AI",
+          "route": "route:enhancements.all",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "ControlCraft אינו כולל צ'יטים, אינו כולל אוטומציית קרב, ואינו כולל מערכות AI או חיבורי רשת חיצוניים. Item Hotkeys בוחר רק סלוט קיים בהוטבר (0–8) ואינו משתמש בחפץ אוטומטית."
+            },
+            {
+              "type": "LINK",
+              "text": "פתח את טאב השיפורים (Enhancements)",
+              "route": "route:enhancements.all"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "id": "navigation",
+      "title": "ניווט מרכזי ועבודה עם ה-Dashboard",
+      "summary": "היכרות עם 8 הלשוניות הקבועות, הסרגל המתקפל, חיפוש גלובלי, כפתור העזרה וניווט דו-כיווני מדויק בין המדריך להגדרות.",
+      "primaryRoute": "route:dashboard",
+      "translated": true,
+      "sections": [
+        {
+          "id": "ch2-he-tabs",
+          "heading": "2.1 מערכת 8 הלשוניות",
+          "route": "route:dashboard",
+          "blocks": [
+            {
+              "type": "P",
+              "text": "כל הפונקציות של ControlCraft מסודרות בשמונה לשוניות ברורות: Dashboard, Kit Manager, Keybinds & Auto, Enhancements, HUD & Interface, Profiles & Config, Appearance & Themes ו-Info & Tools."
+            },
+            {
+              "type": "P",
+              "text": "לחיצה על כפתור ? Help בראש המסך פותחת את המדריך ישירות בפרק התואם ללשונית הפעילה, וכל כפתור Open Setting בתוך המדריך מחזיר אותך ישירות למסך ההגדרה המדויק באמצעות מזהה נתיב יציב (GuideRoute)."
+            },
+            {
+              "type": "LINK",
+              "text": "פתח את גלגל הצבעים העגול (Color Wheel)",
+              "route": "route:appearance.color_wheel"
+            },
+            {
+              "type": "LINK",
+              "text": "פתח פרופילי הגדרות גלובליים",
+              "route": "route:config.profiles"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
