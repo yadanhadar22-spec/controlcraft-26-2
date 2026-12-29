@@ -45,16 +45,25 @@ public final class GuideNavigationRouter {
         lastArrivalLabel = target.displayPath();
         lastArrivalTimeMs = System.currentTimeMillis();
 
-        switch (target.id()) {
-            case GuideRoute.APPEARANCE_COLOR_WHEEL -> mc.gui.setScreen(new ColorPickerScreen(parent));
-            case GuideRoute.SETTINGS_PROFILES -> mc.gui.setScreen(new SettingsProfilesScreen(parent));
-            case GuideRoute.PROFILE_STUDIO -> mc.gui.setScreen(new ProfileStudioScreen(parent));
-            case GuideRoute.KEYBINDS_PROFILES -> mc.gui.setScreen(new KeybindProfilesScreen(parent));
-            case GuideRoute.ITEM_HOTKEYS -> mc.gui.setScreen(new ItemHotkeysScreen(parent));
-            case GuideRoute.ENHANCEMENTS_ALL -> mc.gui.setScreen(new EnhancementsScreen(parent));
-            case GuideRoute.HUD_EDITOR -> mc.gui.setScreen(new HudEditorScreen(parent));
-            case GuideRoute.HELP_CENTER -> mc.gui.setScreen(new HelpGuideScreen(parent, 1));
-            default -> mc.gui.setScreen(new ControlDashboardScreen(parent, target.section()));
+        String id = target.id();
+        if (GuideRoute.APPEARANCE_COLOR_WHEEL.equals(id)) {
+            mc.gui.setScreen(new ColorPickerScreen(parent));
+        } else if (GuideRoute.SETTINGS_PROFILES.equals(id)) {
+            mc.gui.setScreen(new SettingsProfilesScreen(parent));
+        } else if (GuideRoute.PROFILE_STUDIO.equals(id)) {
+            mc.gui.setScreen(new ProfileStudioScreen(parent));
+        } else if (GuideRoute.KEYBINDS_PROFILES.equals(id)) {
+            mc.gui.setScreen(new KeybindProfilesScreen(parent));
+        } else if (GuideRoute.ITEM_HOTKEYS.equals(id)) {
+            mc.gui.setScreen(new ItemHotkeysScreen(parent));
+        } else if (GuideRoute.ENHANCEMENTS_ALL.equals(id)) {
+            mc.gui.setScreen(new EnhancementsScreen(parent));
+        } else if (GuideRoute.HUD_EDITOR.equals(id)) {
+            mc.gui.setScreen(new HudEditorScreen(parent));
+        } else if (GuideRoute.HELP_CENTER.equals(id)) {
+            mc.gui.setScreen(new HelpGuideScreen(parent, 1));
+        } else {
+            mc.gui.setScreen(new ControlDashboardScreen(parent, target.section()));
         }
     }
 
